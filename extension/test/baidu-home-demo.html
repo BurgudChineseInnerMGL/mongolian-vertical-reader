@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>百度首页复刻 · 紧凑布局测试</title>
+<style>
+  body { margin: 0; font: 13px/1.5 arial, "Microsoft YaHei", sans-serif; color: #222; }
+  header { height: 60px; display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 24px; }
+  header nav, header .right { display: flex; gap: 16px; }
+  header a { color: #222; text-decoration: none; }
+  .logo { margin: 110px auto 24px; width: 270px; color: #2932e1; font-size: 40px; font-weight: 700; }
+  .search { width: 640px; margin: 0 auto; display: flex; align-items: center; height: 46px; border: 2px solid #c4c7ce; border-radius: 10px; padding: 0 8px 0 14px; }
+  .search input { flex: 1; border: 0; outline: 0; font-size: 16px; }
+  .search button { height: 34px; border: 0; border-radius: 7px; background: #4e6ef2; color: #fff; padding: 0 18px; font-size: 15px; }
+  .hot { width: 640px; margin: 22px auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 30px; }
+  .hot div { color: #2440b3; }
+  .chips { width: 640px; margin: 0 auto; display: flex; gap: 10px; }
+  .chips span { background: #f5f5f6; border-radius: 12px; padding: 5px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="#">新闻</a><a href="#">hao123</a><a href="#">地图</a><a href="#">贴吧</a><a href="#">视频</a><a href="#">图片</a><a href="#">网盘</a></nav>
+  <div class="right"><a href="#">设置</a><a href="#">登录</a></div>
+</header>
+<div class="logo">Baiidu 百度</div>
+<form class="search" onsubmit="return false">
+  <input id="kw" placeholder="黄奕发AI版人生剧本" />
+  <button>百度一下</button>
+</form>
+<div class="hot">
+  <div>1 冬季森林里的一束光</div><div>2 男子把电脑改成竖屏</div>
+  <div>3 传统蒙古文入门</div><div>4 今天也要好好吃饭</div>
+  <div>5 新番更新速览</div><div>6 三十秒看完比赛</div>
+  <div>7 一杯咖啡的时间</div><div>8 街舞现场完整版</div>
+</div>
+<div class="chips"><span>AI 生成人生剧本</span><span>复刻网页布局</span><span>请教文心一言</span><span>查看更多热点</span></div>
+</body>
+</html>

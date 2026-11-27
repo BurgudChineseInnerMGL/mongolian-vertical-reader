@@ -1,0 +1,1358 @@
+/* ==========================================================================
+   竖排阅读 · Vertical Text v1.4
+   只作用于自建的阅读浮层，对原页面零影响
+   ========================================================================== */
+
+/* ---------------------------- 浮层容器 ---------------------------- */
+
+.vt-reader {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  background: #f6f3ea !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  writing-mode: horizontal-tb !important;
+  animation: vt-fade 0.18s ease-out;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------- 竖排正文 ---------------------------- */
+
+.vt-reader-body {
+  writing-mode: var(--vt-writing-mode, vertical-rl) !important;
+  text-orientation: var(--vt-text-orientation, mixed) !important;
+  height: 100% !important;
+  width: max-content !important;
+  box-sizing: border-box !important;
+  padding: 38px 92px 52px 44px !important; /* 右侧留出工具条的位置 */
+  font-size: calc(19px * var(--vt-font-scale, 1)) !important;
+  line-height: var(--vt-line-height, 2) !important;
+  letter-spacing: 0.04em !important;
+  color: #23262b !important;
+  background: #f6f3ea !important;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  text-align: justify !important;
+  margin-left: auto; /* 中文竖排从右边开始，内容不足一屏时靠右 */
+}
+
+html.vt-serif .vt-reader-body {
+  font-family: "Songti SC", "STSong", "SimSun", "Source Han Serif SC",
+    "Noto Serif CJK SC", serif !important;
+}
+
+html.vt-mongolian-font .vt-reader-body {
+  margin-left: 0; /* 蒙文竖排从左边开始 */
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+}
+
+/* 浮层里所有节点都跟随竖排流，不允许继承原站点样式 */
+.vt-reader-body * {
+  max-width: none !important;
+  max-height: none !important;
+  float: none !important;
+  position: static !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  writing-mode: inherit !important;
+  text-orientation: inherit !important;
+}
+
+.vt-reader-body p,
+.vt-reader-body li,
+.vt-reader-body blockquote,
+.vt-reader-body dd,
+.vt-reader-body figure,
+.vt-reader-body h1,
+.vt-reader-body h2,
+.vt-reader-body h3,
+.vt-reader-body h4,
+.vt-reader-body h5,
+.vt-reader-body img,
+.vt-reader-body table {
+  margin: 0 0 0 0.85em !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.vt-reader-body h1 {
+  font-size: 1.45em !important;
+  font-weight: 700 !important;
+  line-height: 1.9 !important;
+  margin-left: 1.4em !important;
+}
+
+.vt-reader-body h2 {
+  font-size: 1.24em !important;
+  font-weight: 700 !important;
+  margin-left: 1.28em !important;
+}
+
+.vt-reader-body h3,
+.vt-reader-body h4,
+.vt-reader-body h5 {
+  font-size: 1.08em !important;
+  font-weight: 700 !important;
+  margin-left: 1.15em !important;
+}
+
+.vt-reader-body ul,
+.vt-reader-body ol {
+  margin: 0 0 0 0.85em !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+.vt-reader-body li::before {
+  content: "·";
+  margin-left: 0.15em;
+  color: #9a9a8f;
+}
+
+.vt-reader-body a {
+  color: #2b5f8f !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(43, 95, 143, 0.4);
+}
+
+.vt-reader-body img {
+  max-height: 56vh !important;
+  width: auto !important;
+  border-radius: 2px;
+}
+
+.vt-reader-body blockquote {
+  margin-left: 1.5em !important;
+  color: #5f6875 !important;
+  border-right: 3px solid #d8d0bf !important;
+  padding-right: 0.6em !important;
+}
+
+.vt-reader-body pre,
+.vt-reader-body code {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  white-space: pre-wrap !important;
+  font-family: ui-monospace, Menlo, Consolas, monospace !important;
+  font-size: 0.82em !important;
+}
+
+.vt-reader-body table {
+  writing-mode: horizontal-tb !important;
+  border-collapse: collapse !important;
+}
+
+.vt-reader-body td,
+.vt-reader-body th {
+  border: 1px solid #ddd8ca !important;
+  padding: 4px 8px !important;
+}
+
+/* ---------------------------- 浮层工具条 ---------------------------- */
+
+.vt-reader-bar {
+  position: fixed !important;
+  top: 16px !important;
+  right: 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 7px 9px 7px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(28, 32, 40, 0.86) !important;
+  color: #f2f4f7 !important;
+  font: 12px/1.4 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+    sans-serif !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  letter-spacing: 0 !important;
+  z-index: 2147483001 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2) !important;
+}
+
+.vt-reader-prog {
+  font-size: 11.5px !important;
+  color: #c9d4e3 !important;
+  white-space: nowrap !important;
+}
+
+.vt-reader-bar button {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #3a4351 !important;
+  color: #fff !important;
+  padding: 5px 11px !important;
+  font: inherit !important;
+  cursor: pointer !important;
+  writing-mode: horizontal-tb !important;
+}
+
+.vt-reader-bar button:hover {
+  background: #4b5666 !important;
+}
+
+.vt-reader::-webkit-scrollbar {
+  height: 11px;
+}
+.vt-reader::-webkit-scrollbar-thumb {
+  background: #c2bbab;
+  border-radius: 6px;
+}
+.vt-reader::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ========================== 二、就地竖排 ========================== */
+/* content.js 给每个文字块写入 --vt-w / --vt-h / --vt-lh（宽高互换），这里只负责套用 */
+
+.vt-inline {
+  writing-mode: var(--vt-writing-mode, vertical-rl) !important;
+  text-orientation: var(--vt-text-orientation, mixed) !important;
+  width: var(--vt-w, auto) !important;
+  height: var(--vt-h, auto) !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  box-sizing: content-box !important;
+  line-height: var(--vt-lh, normal) !important;
+  letter-spacing: 0 !important;
+  text-indent: 0 !important;
+  overflow: visible !important;
+  white-space: normal !important; /* 原站点常把标签设成 nowrap，竖排后必须允许换列 */
+  word-break: break-word !important;
+  text-overflow: clip !important;
+}
+
+/* 长段落：宽度沿用原块宽，列自上而下铺开 */
+.vt-inline-wide {
+  width: auto !important;
+}
+
+.vt-inline.vt-inline-block {
+  display: inline-block !important;
+  vertical-align: top !important;
+}
+
+html.vt-mongolian-font .vt-inline {
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+}
+
+/* 页面蒙古文替换：汉字被换成蒙古文后按蒙文自己的方向竖排（列从左往右） */
+.vt-inline.vt-mn-text {
+  writing-mode: vertical-lr !important;
+  text-orientation: mixed !important;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+  word-break: break-all !important;
+}
+
+/* 紧凑布局（首页/列表/卡片墙）：只换文字，不改盒子尺寸、不撑高页面 */
+.vt-inline.vt-compact {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  line-height: normal !important;
+  overflow: hidden !important;
+  white-space: normal !important;
+  word-break: normal !important;
+}
+
+.vt-inline.vt-compact.vt-mn-text {
+  writing-mode: horizontal-tb !important;
+  font-size: 0.95em !important;
+  word-break: normal !important;
+}
+
+/* 竖排块里的图片不要跟着变形 */
+.vt-inline img {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+/* ========================== 三、文字列表 ========================== */
+
+.vt-list {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #fff !important;
+  color: #1f2329 !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  font: 14px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+  animation: vt-fade 0.16s ease-out;
+}
+
+.vt-list-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-bottom: 1px solid #e8eaed;
+  background: #fff;
+}
+
+.vt-list-title {
+  margin-right: auto;
+  font-size: 13.5px;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.vt-list-title b {
+  color: #2b6cb0;
+  font-weight: 600;
+}
+
+.vt-list-search {
+  width: 200px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1f2329;
+  background: #fff;
+  outline: none;
+}
+
+.vt-list-search:focus {
+  border-color: #2b6cb0;
+  box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.12);
+}
+
+.vt-list-head button,
+.vt-list-tools button {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid #dfe3e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #374151;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vt-list-head button:hover,
+.vt-list-tools button:hover {
+  border-color: #b9c6d6;
+  background: #f6f8fb;
+}
+
+.vt-list-head button.on {
+  background: #2b6cb0;
+  border-color: #2b6cb0;
+  color: #fff;
+}
+
+.vt-list-body {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 0 48px;
+}
+
+.vt-list-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 18px;
+  border-bottom: 1px solid #f3f5f7;
+}
+
+.vt-list-item:hover {
+  background: #f8fafc;
+}
+
+.vt-list-no {
+  flex: none;
+  width: 42px;
+  padding-top: 1px;
+  color: #a6adb8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.vt-list-tag {
+  flex: none;
+  margin-top: 2px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #eef1f5;
+  color: #6b7684;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.vt-list-text {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #23262b;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.vt-list-item.open .vt-list-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.vt-list-tools {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.vt-list-item:hover .vt-list-tools {
+  opacity: 1;
+}
+
+.vt-list-empty {
+  padding: 60px 18px;
+  text-align: center;
+  color: #98a0ad;
+  font-size: 13px;
+}
+
+/* 定位时给原元素打个高亮 */
+.vt-flash {
+  outline: 2px solid #2b6cb0 !important;
+  outline-offset: 3px !important;
+  background-color: rgba(43, 108, 176, 0.1) !important;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+/* 列表整体转竖排：每条变成一列，从右往左排 */
+.vt-list-vertical .vt-list-body {
+  writing-mode: var(--vt-writing-mode, vertical-rl) !important;
+  text-orientation: var(--vt-text-orientation, mixed) !important;
+  padding: 22px 20px 22px 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.vt-list-vertical .vt-list-item {
+  display: block;
+  height: 100%;
+  padding: 0 16px;
+  border-bottom: 0;
+  border-left: 1px solid #eef1f5;
+}
+
+.vt-list-vertical .vt-list-no,
+.vt-list-vertical .vt-list-tag,
+.vt-list-vertical .vt-list-tools {
+  display: none;
+}
+
+.vt-list-vertical .vt-list-text {
+  display: block;
+  height: 100%;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  font-size: calc(17px * var(--vt-font-scale, 1));
+  line-height: var(--vt-line-height, 2);
+  letter-spacing: 0.04em;
+  cursor: default;
+}
+
+/* ========================== 四、词库 ========================== */
+
+.vt-dict {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #fff !important;
+  color: #1f2329 !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+  animation: vt-fade 0.16s ease-out;
+}
+
+.vt-dict-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  row-gap: 7px;
+  padding: 11px 18px;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.vt-dict-title {
+  font-size: 13.5px;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.vt-dict-title b {
+  color: #2b6cb0;
+  font-weight: 600;
+}
+
+.vt-dict-saved {
+  font-size: 11.5px;
+  color: #98a0ad;
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.vt-dict-sync {
+  font-size: 11.5px !important;
+  color: #2f855a !important;
+  background: #eef8f1 !important;
+  border-radius: 4px !important;
+  padding: 2px 7px !important;
+  white-space: nowrap !important;
+}
+
+.vt-dict-search {
+  width: 240px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+}
+
+.vt-dict-search:focus {
+  border-color: #2b6cb0;
+  box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.12);
+}
+
+.vt-dict-head button {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid #dfe3e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #374151;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vt-dict-head button:hover {
+  border-color: #b9c6d6;
+  background: #f6f8fb;
+}
+
+.vt-dict-head button.vt-dict-api.is-on {
+  border-color: #9ad3b2;
+  background: #eef8f1;
+  color: #1f7a45;
+  font-weight: 600;
+}
+
+/* 按钮较多时头部会换行，把「关闭」推到该行最右侧 */
+.vt-dict-head > button:last-of-type {
+  margin-left: auto;
+}
+
+/* 批量导入区 */
+.vt-dict-bulk {
+  flex: none;
+  padding: 12px 18px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.vt-dict-bulk textarea {
+  width: 100%;
+  height: 140px;
+  padding: 10px 12px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  font: 13px/1.8 ui-monospace, Menlo, Consolas, monospace;
+  resize: vertical;
+  outline: none;
+  background: #fff;
+}
+
+.vt-dict-bulk-ops {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.vt-dict-bulk-ops button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: 1px solid #2b6cb0;
+  background: #2b6cb0;
+  color: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.vt-dict-bulk-ops button:last-child {
+  background: #fff;
+  color: #374151;
+  border-color: #dfe3e8;
+}
+
+/* 列表 */
+.vt-dict-body {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 0 60px;
+}
+
+.vt-dict-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px;
+  border-bottom: 1px solid #f4f6f8;
+}
+
+.vt-dict-row:hover {
+  background: #f9fbfd;
+}
+
+.vt-dict-row.has-mn {
+  background: #f5faf6;
+}
+
+.vt-dict-no {
+  flex: none;
+  width: 42px;
+  text-align: right;
+  font-size: 12px;
+  color: #a6adb8;
+  font-variant-numeric: tabular-nums;
+}
+
+.vt-dict-zh,
+.vt-dict-mn {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e4e8ed;
+  border-radius: 7px;
+  font-size: 14px;
+  color: #1f2329;
+  background: #fff;
+  outline: none;
+}
+
+.vt-dict-zh {
+  flex: 1 1 46%;
+  min-width: 180px;
+}
+
+.vt-dict-mn {
+  flex: 1 1 40%;
+  min-width: 0;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif;
+  font-size: 15px;
+}
+
+.vt-dict-zh:focus,
+.vt-dict-mn:focus {
+  border-color: #2b6cb0;
+  box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.1);
+}
+
+.vt-dict-preview {
+  flex: none;
+  width: 58px;
+  height: 88px;
+  padding: 2px 6px;
+  writing-mode: vertical-lr;
+  text-orientation: mixed;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif;
+  font-size: 17px;
+  line-height: 1.15;
+  color: #1f2937;
+  border-left: 1px dashed #dde5ee;
+  overflow: hidden;
+  cursor: text;
+}
+
+.vt-dict-row:not(.has-mn) .vt-dict-preview {
+  display: none;
+}
+
+.vt-dict-todo {
+  flex: none !important;
+  font-size: 11px !important;
+  color: #8d94a1 !important;
+  background: #f1f3f6 !important;
+  border-radius: 4px !important;
+  padding: 1px 6px !important;
+}
+
+.vt-dict-flag {
+  flex: none;
+  font-size: 11px;
+  color: #2f855a;
+  background: #e6f5ec;
+  border-radius: 4px;
+  padding: 1px 6px;
+  opacity: 0;
+}
+
+.vt-dict-row.has-mn .vt-dict-flag {
+  opacity: 1;
+}
+
+.vt-dict-tr {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #cfe0f5;
+  border-radius: 6px;
+  background: #f2f8ff;
+  color: #2b6cb0;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vt-dict-tr:hover {
+  background: #e6f1ff;
+  border-color: #a8c7f0;
+}
+
+.vt-dict-tr:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.vt-dict-del {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #b4bac4;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vt-dict-del:hover {
+  color: #c53030;
+  background: #fdecec;
+  border-color: #f6c9c9;
+}
+
+.vt-dict-empty {
+  padding: 54px 18px;
+  text-align: center;
+  color: #98a0ad;
+  font-size: 13px;
+  line-height: 2;
+}
+
+/* ========================== 五、划词翻译 ========================== */
+
+.vt-sel-btn {
+  position: fixed !important;
+  z-index: 2147483100 !important;
+  width: 30px !important;
+  height: 30px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: #1f2a37 !important;
+  color: #fff !important;
+  font: 600 14px/1 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+  writing-mode: horizontal-tb !important;
+  letter-spacing: 0 !important;
+  padding: 0 !important;
+}
+
+.vt-sel-btn:hover {
+  background: #2b6cb0 !important;
+}
+
+.vt-sel-card {
+  position: fixed !important;
+  z-index: 2147483101 !important;
+  width: 272px !important;
+  padding: 10px 12px 11px !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #1f2329 !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+  border: 1px solid #e6eaef !important;
+  font: 13px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+}
+
+.vt-sel-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+
+.vt-sel-src {
+  flex: 1 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  color: #616a75 !important;
+  font-size: 12px !important;
+}
+
+.vt-sel-badge {
+  flex: none !important;
+  padding: 1px 6px !important;
+  border-radius: 4px !important;
+  background: #eef1f5 !important;
+  color: #6b7684 !important;
+  font-size: 10.5px !important;
+  white-space: nowrap !important;
+}
+
+.vt-sel-badge.hit {
+  background: #e6f5ec !important;
+  color: #2f855a !important;
+}
+
+.vt-sel-badge.err {
+  background: #fdecec !important;
+  color: #c53030 !important;
+}
+
+.vt-sel-x {
+  flex: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: #b4bac4 !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+}
+
+.vt-sel-x:hover {
+  background: #f1f4f8 !important;
+  color: #4b5563 !important;
+}
+
+.vt-sel-body {
+  min-height: 60px !important;
+}
+
+.vt-sel-body.err {
+  color: #c53030 !important;
+  font-size: 12px !important;
+  line-height: 1.7 !important;
+  cursor: pointer !important;
+}
+
+/* 蒙古文竖排展示：这才是它的真实形态 */
+.vt-sel-mn {
+  height: 168px !important;
+  padding: 4px 6px !important;
+  border-radius: 8px !important;
+  background: #f8fafb !important;
+  border: 1px solid #edf1f5 !important;
+  writing-mode: vertical-lr !important;
+  text-orientation: mixed !important;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+  font-size: 19px !important;
+  line-height: 1.25 !important;
+  color: #1f2329 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  cursor: text !important;
+}
+
+.vt-sel-mn::-webkit-scrollbar {
+  height: 8px;
+}
+.vt-sel-mn::-webkit-scrollbar-thumb {
+  background: #d7dde5;
+  border-radius: 4px;
+}
+
+.vt-sel-saved {
+  align-self: center !important;
+  margin-left: auto !important;
+  font-size: 11px !important;
+  color: #2f855a !important;
+  white-space: nowrap !important;
+}
+
+.vt-sel-ops {
+  display: flex !important;
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+
+.vt-sel-ops button {
+  height: 26px !important;
+  padding: 0 10px !important;
+  border: 1px solid #dfe3e8 !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #374151 !important;
+  font-size: 12px !important;
+  cursor: pointer !important;
+  writing-mode: horizontal-tb !important;
+}
+
+.vt-sel-ops button:hover {
+  border-color: #b9c6d6 !important;
+  background: #f6f8fb !important;
+}
+
+.vt-sel-ops button:disabled {
+  opacity: 0.6 !important;
+  cursor: default !important;
+}
+
+/* ========================== 六、提示条 ========================== */
+
+.vt-toast {
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 18px !important;
+  left: auto !important;
+  top: auto !important;
+  z-index: 2147483647 !important;
+  max-width: 330px !important;
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  background: rgba(20, 24, 32, 0.92) !important;
+  color: #fff !important;
+  font: 13px/1.55 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+    sans-serif !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none !important;
+}
+
+.vt-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media print {
+  .vt-toast {
+    display: none !important;
+  }
+}
+
+/* =================== 五、词库文件导入导出 =================== */
+
+.vt-dict-export {
+  position: relative;
+  display: inline-flex;
+}
+
+.vt-dict-export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 2147483610 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 208px;
+  padding: 6px;
+  background: #fff !important;
+  border: 1px solid #dfe3e8 !important;
+  border-radius: 9px !important;
+  box-shadow: 0 10px 30px rgba(20, 30, 50, 0.16) !important;
+}
+
+.vt-dict-export-menu[hidden] {
+  display: none !important;
+}
+
+.vt-dict-export-menu button {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vt-dict-export-menu button:hover {
+  background: #eef4fb;
+  color: #1b4f88;
+}
+
+.vt-dict.vt-drop::after {
+  content: "松开即可导入词库文件（JSON / CSV / TXT）";
+  position: absolute;
+  inset: 16px;
+  z-index: 2147483620 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed #2b6cb0;
+  border-radius: 16px;
+  background: rgba(238, 244, 251, 0.94);
+  color: #1b4f88;
+  font-size: 20px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.vt-import-mask {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483630 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(18, 26, 40, 0.42) !important;
+  writing-mode: horizontal-tb !important;
+  font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+}
+
+.vt-import-box {
+  width: min(460px, 92vw);
+  padding: 20px 22px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(10, 20, 40, 0.3);
+}
+
+.vt-import-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.vt-import-info {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.vt-import-info b {
+  color: #2b6cb0;
+}
+
+.vt-import-preview {
+  margin: 12px 0;
+  padding: 10px 12px;
+  max-height: 92px;
+  overflow: auto;
+  background: #f6f8fb;
+  border: 1px solid #e8ecf2;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #374151;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.vt-import-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.vt-import-modes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid #e2e6ec;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.vt-import-modes label:hover {
+  border-color: #b9c6d6;
+}
+
+.vt-import-modes input {
+  margin-top: 3px;
+  accent-color: #2b6cb0;
+}
+
+.vt-import-modes b {
+  display: block;
+  font-size: 13px;
+  color: #1f2937;
+}
+
+.vt-import-modes i {
+  display: block;
+  font-size: 11.5px;
+  font-style: normal;
+  color: #8b93a1;
+}
+
+.vt-import-ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.vt-import-ops button {
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid #dfe3e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vt-import-ops button:first-child {
+  border-color: #2b6cb0;
+  background: #2b6cb0;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ============ 六、蒙古文竖排显示 ============ */
+
+.vt-mn-card {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 2147483640 !important;
+  width: min(720px, 92vw);
+  height: min(560px, 86vh);
+  display: flex !important;
+  flex-direction: column !important;
+  background: #fff !important;
+  border: 1px solid #dfe3e8 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 24px 70px rgba(10, 20, 40, 0.32) !important;
+  writing-mode: horizontal-tb !important;
+  font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+}
+
+.vt-mnc-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.vt-mnc-title {
+  margin-right: auto;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.vt-mnc-pos {
+  font-size: 12px;
+  color: #8b93a1;
+  font-variant-numeric: tabular-nums;
+}
+
+.vt-mnc-bar button {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #dfe3e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vt-mnc-bar button:hover {
+  border-color: #b9c6d6;
+  background: #f6f8fb;
+}
+
+.vt-mnc-zh {
+  flex: none;
+  padding: 14px 18px 6px;
+  font-size: 15px;
+  color: #4b5563;
+  border-bottom: 1px dashed #eef1f5;
+}
+
+.vt-mnc-text {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 26px;
+  overflow: auto;
+  writing-mode: vertical-lr !important;
+  text-orientation: mixed !important;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+  font-size: 30px;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: #16233a;
+  cursor: text;
+  user-select: text;
+}
+
+.vt-mnc-tip {
+  flex: none;
+  padding: 9px 16px;
+  border-top: 1px solid #eef1f5;
+  font-size: 11.5px;
+  color: #9aa1ad;
+}
+
+/* 整库竖排：每条一列，从左到右（蒙文列序） */
+.vt-dict-mn-view {
+  flex: 1;
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 18px 22px 28px;
+  background: #fbfcfe;
+}
+
+.vt-dict-mn-view[hidden] {
+  display: none !important;
+}
+
+.vt-dict-mn-col {
+  flex: none;
+  width: 72px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  border-left: 1px solid #e9edf3;
+  cursor: pointer;
+}
+
+.vt-dict-mn-col:hover {
+  background: #eef4fb;
+}
+
+.vt-mn-col-no {
+  flex: none;
+  font-size: 11px;
+  color: #9aa1ad;
+}
+
+.vt-mn-col-zh {
+  flex: none;
+  max-height: 68px;
+  overflow: hidden;
+  font-size: 12px;
+  color: #4b5563;
+  writing-mode: horizontal-tb;
+  text-align: center;
+  word-break: break-all;
+}
+
+.vt-mn-col-mn {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  writing-mode: vertical-lr !important;
+  text-orientation: mixed !important;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+  font-size: 22px;
+  line-height: 1.3;
+  color: #16233a;
+}
+
+/* 文字列表：把词库里已有的译文按竖排小列显示 */
+.vt-list-mn {
+  display: none;
+  flex: none;
+  width: 46px;
+  height: 58px;
+  padding: 2px 5px;
+  overflow: hidden;
+  writing-mode: vertical-lr !important;
+  text-orientation: mixed !important;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+  font-size: 14px;
+  line-height: 1.15;
+  color: #2f855a;
+  background: #f3faf5;
+  border-radius: 5px;
+}
+
+.vt-list.show-mn .vt-list-mn {
+  display: block;
+}
+
+.vt-list.show-mn .vt-list-mn:empty {
+  display: none;
+}
+
+.vt-list-vertical .vt-list-mn {
+  display: none !important;
+}

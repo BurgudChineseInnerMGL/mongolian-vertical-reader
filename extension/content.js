@@ -39,9 +39,11 @@
   let mutationTimer = 0;
   let resizeTimer = 0;
   let compactActive = false; // 本页是否按「保留原布局」处理（不持久化，每次 paint 重新判断）
+  let compactCheckedAt = 0; // 动态加载后重新判断的节流时间戳
 
   /* 页面蒙古文替换：原件缓存 + 词库译文缓存 + 代次（防止异步回来时开关已关） */
   let mnBackups = []; // [{el, nodes:[{node, text}]}]，关掉后原样还回去
+  let placeholderBackups = []; // [{el, text}]，输入框 placeholder 也是页面文字
   let mnCache = new Map(); // 归一化原文 -> 蒙古文
   let mnGen = 0; // 每次重新 paint / 替换都 +1，旧任务自动作废
   let mnBusy = false;
@@ -1998,6 +2000,9 @@
     "[class*=player],[class*=danmaku],[class*=bpx-],[class*=control-bar]," +
     "[role=toolbar],[aria-role=player]";
   const MIN_PER_COL = 4; // 每列最少几个字，太少就成单字柱了
+  // 这些标签即使文字被 <em>/<span> 拆开，也应作为一整块处理
+  const INLINE_TEXT_TAGS =
+    "a,span,button,label,h1,h2,h3,h4,h5,h6,strong,em,b,time,cite,figcaption,summary,dd,dt";
 
   let capCache = new WeakMap(); // 元素 → 首次测量的列高上限，避免反复重算把容器越撑越大
 
@@ -2129,6 +2134,15 @@
   // 这种页面只把文字换成蒙古文，盒子和页面高度保持原样；长文章仍走原来的竖排。
   function detectCompactPage() {
     if (!state.keepLayout) return false;
+    // 站点首页和搜索结果页先按紧凑处理：这两类页面的结构是卡片/列表，
+    // 即使热搜、结果摘要是懒加载的，也不能等它们全部出现才开始判断
+    const path = location.pathname || "/";
+    if (path === "/" || path === "/index.html") return true;
+    const params = new URLSearchParams(location.search || "");
+    for (const key of ["wd", "q", "query", "keyword", "k", "search", "s"]) {
+      const v = params.get(key);
+      if (v && v.length <= 200) return true;
+    }
     let shortBlocks = 0;
     let total = 0;
     const all = document.querySelectorAll(INLINE_SELECTOR);
@@ -2151,13 +2165,16 @@
     if (inFixedLayer(el)) return false;
     if (inMediaBox(el)) return false;
 
-    // 直接文本要占主导，避免把外层容器当成文字块重复处理
+    // 直接文本要占主导，避免把外层容器当成文字块重复处理；
+    // 但 <a>/<h3> 这类标题常被 <em> 高亮拆碎，要按整块文字算，否则会留下红色中文
     const own = directText(el);
+    const total = (el.textContent || "").replace(/\s/g, "").length;
+    const inlineText = el.matches(INLINE_TEXT_TAGS);
     // 蒙文译文有时只有一个词，单字也要能竖起来
     const minLen = state.showMn && el.dataset.vtMnDone === "1" ? 1 : 2;
-    if (own.length < minLen) return false;
-    const total = (el.textContent || "").replace(/\s/g, "").length;
-    if (total > 0 && own.length < total * 0.5) return false;
+    const len = inlineText ? total : own.length;
+    if (len < minLen) return false;
+    if (!inlineText && total > 0 && own.length < total * 0.5) return false;
 
     const rect = el.getBoundingClientRect();
     if (rect.width < 8 || rect.height < 8) return false;
@@ -2171,7 +2188,6 @@
     }
 
     const font = parseFloat(cs.fontSize) || 16;
-    const len = own.length;
 
     // 列间距沿用原网页的行高：横排的行距换成竖排的列距，视觉节奏保持一致
     const lhParsed = parseFloat(cs.lineHeight);
@@ -2296,11 +2312,17 @@
     }
   }
 
+  // 取元素内所有文本节点：搜索结果标题里常有 <em> 高亮，只处理直接子节点
+  // 会把红色高亮词留在页面上，整块替换才能把这些残留一并换成蒙古文
   function directTextNodes(el) {
     const out = [];
-    for (let n = el.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 3 && (n.nodeValue || "").trim()) out.push(n);
-    }
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) =>
+        (n.nodeValue || "").trim()
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_REJECT,
+    });
+    while (walker.nextNode()) out.push(walker.currentNode);
     return out;
   }
 
@@ -2326,8 +2348,17 @@
         delete el.dataset.vtMnDone;
         delete el.__vtMnShown;
       });
+      for (const b of placeholderBackups) {
+        if (b.el.isConnected) b.el.setAttribute("placeholder", b.text);
+      }
+      document.querySelectorAll("[data-vt-mn-ph]").forEach((el) => {
+        el.removeAttribute("placeholder");
+        delete el.dataset.vtMnPh;
+        delete el.__vtMnPhShown;
+      });
     });
     mnBackups = [];
+    placeholderBackups = [];
   }
 
   async function mnLookup(text, gen) {
@@ -2362,6 +2393,30 @@
     if (el.isConnected) markOne(el);
   }
 
+  // 搜索框里的提示文字也是页面文字，但它是属性不是文本节点，单独处理
+  async function replacePlaceholdersWithMn(gen) {
+    if (!state.showMn) return;
+    const fields = document.querySelectorAll("input[placeholder], textarea[placeholder]");
+    for (const el of fields) {
+      if (gen !== mnGen || !state.showMn) return;
+      const text = (el.getAttribute("placeholder") || "").trim();
+      if (!text) continue;
+      if (el.dataset.vtMnPh === "1" && el.__vtMnPhShown === normTerm(text)) continue;
+      // 网站把占位文字改回中文了：换成新译文前先更新备份
+      if (el.dataset.vtMnPh === "1") {
+        placeholderBackups = placeholderBackups.filter((b) => b.el !== el);
+      }
+      const mn = await mnLookup(text, gen);
+      if (!mn || gen !== mnGen || !state.showMn) continue;
+      if (!placeholderBackups.some((b) => b.el === el)) {
+        placeholderBackups.push({ el, text });
+      }
+      el.setAttribute("placeholder", mn);
+      el.dataset.vtMnPh = "1";
+      el.__vtMnPhShown = normTerm(mn);
+    }
+  }
+
   async function replaceInlineWithMn() {
     if (!state.enabled || !state.showMn || state.mode === "list") return;
     if (mnBusy) {
@@ -2378,6 +2433,10 @@
       const mn = (e.mn || "").trim();
       if (zh && mn) mnCache.set(normTerm(zh), mn);
     }
+
+    // placeholder 是属性，不会走文本节点替换，这里单独处理
+    await replacePlaceholdersWithMn(gen);
+    if (gen !== mnGen || !state.showMn) return;
 
     const todo = [];
     for (const el of inlineMarks.slice()) {
@@ -2487,6 +2546,23 @@
     }
 
     pruneDetached();
+
+    // 懒加载的列表/热搜可能晚于初始化出现：重新判断一次，并把已竖排的元素切成紧凑模式
+    if (
+      state.keepLayout &&
+      !compactActive &&
+      Date.now() - compactCheckedAt > 1200
+    ) {
+      compactCheckedAt = Date.now();
+      if (detectCompactPage()) {
+        compactActive = true;
+        const marked = inlineMarks.slice();
+        marked.forEach(unmarkOne);
+        marked.forEach((el) => el.isConnected && markOne(el));
+        pendingRoots.clear();
+        pendingDirty.clear();
+      }
+    }
 
     // 1) 文字被改写的元素：先摘标（否则量到的是竖排后的尺寸），重新量后再说
     for (const el of pendingDirty) {
@@ -2608,6 +2684,7 @@
     clearInline();
     capCache = new WeakMap();
     compactActive = state.enabled && state.mode !== "list" && detectCompactPage();
+    compactCheckedAt = Date.now();
 
     if (!state.enabled) {
       stopObserving();

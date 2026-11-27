@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "竖排阅读 · Vertical Text",
+  "version": "4.7.0",
+  "description": "一键接入翻译 API，把网页正文竖排显示并译成传统蒙古文；支持中文右起与蒙文左起竖排。",
+  "permissions": ["storage", "activeTab", "cookies"],
+  "host_permissions": [
+    "https://ai.nmgoyun.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_title": "竖排阅读",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["vertical.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "toggle-vertical-text": {
+      "suggested_key": {
+        "default": "Alt+Shift+V",
+        "mac": "Alt+Shift+V"
+      },
+      "description": "开关竖排显示"
+    },
+    "translate-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "翻译选中的文字（先查词库，没有再机译）"
+    },
+    "open-glossary": {
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "Alt+Shift+K"
+      },
+      "description": "打开汉字·蒙古文词库"
+    },
+    "open-text-list": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "Alt+Shift+L"
+      },
+      "description": "打开页面文字列表"
+    }
+  }
+}
