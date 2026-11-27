@@ -52,7 +52,7 @@
 ### 方式二：从源码加载
 
 ```bash
-git clone https://github.com/<你的用户名>/mongolian-vertical-reader.git
+git clone https://github.com/BurgudChineseInnerMGL/mongolian-vertical-reader.git
 cd mongolian-vertical-reader/extension
 ```
 
