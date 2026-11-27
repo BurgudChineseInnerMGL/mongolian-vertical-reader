@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>剧集选择面板 · UI 适配竖排测试</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 20px 28px;
+        font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #18191c; background: #fff;
+      }
+      .panel { display: flex; gap: 18px; align-items: flex-start; }
+      .col { width: 430px; flex: none; }
+
+      /* 灰色卡片：固定高度 + 裁切，横排时的常见写法 */
+      .card {
+        background: #f6f7f8; border-radius: 8px; padding: 10px 12px;
+        margin-bottom: 12px; overflow: hidden;
+      }
+      .card-head {
+        display: flex; align-items: center; justify-content: space-between;
+        height: 22px; margin-bottom: 8px;
+      }
+      .card-head .title { font-size: 14px; white-space: nowrap; }
+      .card-head .count { font-size: 12px; color: #9499a0; }
+
+      /* 剧集药丸：inline-flex + 固定高 + nowrap + 裁切，全是要命的属性 */
+      .eps { display: flex; flex-wrap: wrap; gap: 8px; }
+      .ep {
+        display: inline-flex; align-items: center; gap: 6px;
+        height: 34px; padding: 0 14px; border-radius: 6px;
+        background: #fff; border: 1px solid #e3e5e7;
+        overflow: hidden; white-space: nowrap; cursor: pointer;
+      }
+      .ep.on { background: #e3f0ff; border-color: #a8c7f0; }
+      .ep .ep-name { font-size: 13px; line-height: 1.5; white-space: nowrap; }
+      .ep .ep-time { font-size: 12px; color: #9499a0; }
+
+      /* 列表行：定高 + 省略号 */
+      .row {
+        display: flex; align-items: center; justify-content: space-between;
+        height: 30px; white-space: nowrap; overflow: hidden;
+      }
+      .row .name { font-size: 13px; text-overflow: ellipsis; overflow: hidden; }
+      .row .meta { font-size: 12px; color: #9499a0; }
+
+      .quote {
+        margin: 0; padding: 6px 10px; background: #fff;
+        border-left: 3px solid #d9dde3; border-radius: 4px;
+        font-size: 12px; color: #61666d; height: 28px; overflow: hidden;
+      }
+      h3 { font-size: 16px; margin: 0 0 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <div class="col">
+        <div class="card">
+          <div class="card-head">
+            <span class="title">弹幕列表</span>
+            <span class="count">...</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="title">正片</span>
+            <span class="count">(16/28)</span>
+          </div>
+          <div class="eps">
+            <div class="ep on"><span class="ep-name">TV版</span></div>
+            <div class="ep"><span class="ep-name">中配版</span></div>
+            <div class="ep"><span class="ep-name">零的日常</span><span class="ep-time">85:40:00</span></div>
+            <div class="ep"><span class="ep-name">零的日常 中配</span><span class="ep-time">93:15:40</span></div>
+            <div class="ep"><span class="ep-name">犯人犯泽先生</span><span class="ep-time">95:10:00</span></div>
+            <div class="ep"><span class="ep-name">犯人犯泽先生 中配</span><span class="ep-time">100:10:00</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="title">SP</span>
+          </div>
+          <div class="row"><span class="name">特别篇 一</span><span class="meta">112:10:00</span></div>
+          <div class="row"><span class="name">特别篇 二</span><span class="meta">118:00:20</span></div>
+          <blockquote class="quote">相关推荐：竖排之后这些小字也该占满盒子</blockquote>
+        </div>
+      </div>
+
+      <div class="col" style="width: 200px">
+        <h3>对照说明</h3>
+        <p style="font-size: 13px; color: #61666d">
+          左边这些盒子全是「固定高度 + overflow:hidden + white-space:nowrap」的写法，
+          竖排后文字会被裁掉、也无法换列。启用扩展后，盒子应该跟着长高、内边距跟着转 90°。
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

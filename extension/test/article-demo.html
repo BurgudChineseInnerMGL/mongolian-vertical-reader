@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>传统蒙古文的竖排传统 · 文章页竖排测试</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 16px/1.8 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #23262b;
+        background: #fff;
+      }
+      #top {
+        position: sticky; top: 0; height: 52px; background: #fff;
+        border-bottom: 1px solid #eee; display: flex; align-items: center;
+        gap: 20px; padding: 0 24px; z-index: 5; font-size: 14px;
+      }
+      #top .logo { font-weight: 700; color: #b03a2e; }
+      .layout { display: flex; gap: 36px; max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+      article { flex: 1; min-width: 0; }
+      article h1 { font-size: 30px; line-height: 1.35; margin: 0 0 12px; }
+      .meta { color: #8b93a1; font-size: 13px; margin-bottom: 24px; }
+      article p { font-size: 17px; line-height: 1.95; margin: 0 0 20px; text-align: justify; }
+      article h2 { font-size: 21px; margin: 34px 0 14px; }
+      article figure { margin: 24px 0; }
+      article img { width: 100%; border-radius: 4px; display: block; }
+      figcaption { font-size: 13px; color: #8b93a1; margin-top: 6px; }
+      blockquote {
+        margin: 24px 0; padding: 12px 18px; border-left: 3px solid #d9d2c2;
+        background: #faf8f3; color: #4a5361; font-size: 16px;
+      }
+      aside { width: 280px; flex: none; }
+      aside .box { border: 1px solid #eee; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+      aside h3 { margin: 0 0 10px; font-size: 15px; }
+      aside li { font-size: 13px; margin-bottom: 6px; color: #2b6cb0; }
+      footer { border-top: 1px solid #eee; padding: 24px; text-align: center; color: #98a0ad; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div id="top">
+      <span class="logo">蒙古文化周刊</span>
+      <a href="#">首页</a><a href="#">文字</a><a href="#">语言</a><a href="#">字体</a>
+    </div>
+
+    <div class="layout">
+      <article>
+        <h1>从回鹘文到屏幕：传统蒙古文为什么必须竖着写</h1>
+        <div class="meta">2026-11-20 · 文 / 蒙古文化周刊编辑部 · 阅读 3,182</div>
+
+        <p>
+          传统蒙古文是世界上少数至今仍保持竖排书写的文字之一。它自上而下成行，行序从左向右，与汉字竖排的「自右向左」正好相反。这种顺序并不是随意形成的，而是从回鹘文一路继承下来的书写传统。
+        </p>
+        <p>
+          一支笔从纸上落下，先向下走，写完一列再向右移动一列。字母在词首、词中、词尾有三种不同的写法，靠一条贯穿始终的脊线连成词形。这条脊线一旦被横过来，字母之间的连接关系就会断开，词也就读不出来了。
+        </p>
+
+        <figure>
+          <img
+            alt="示意"
+            src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='380'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23d8c9a6'/%3E%3Cstop offset='1' stop-color='%23a8875b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='900' height='380' fill='url(%23g)'/%3E%3Cg stroke='%235a4a30' stroke-width='7' fill='none' opacity='.55'%3E%3Cpath d='M120 40v300M200 40v300M280 40v300M360 40v300'/%3E%3C/g%3E%3C/svg%3E"
+          />
+          <figcaption>竖排书写的脊线结构示意图</figcaption>
+        </figure>
+
+        <p>
+          进入数字时代后，Unicode 为蒙古文分配了独立的编码区段，浏览器只要能正确处理竖排文本流，就能原样还原这种书写方式。CSS 里对应的属性是 writing-mode，传统蒙古文取 vertical-lr，中文和日文取 vertical-rl。
+        </p>
+
+        <h2>屏幕上的三个坑</h2>
+        <p>
+          第一个坑是容器尺寸。竖排之后，原来的宽度变成了列高，原来的高度变成了列宽。站点里写死的像素宽度会把每一列挤成一根细线，文字在细线里一个字一个字往下掉。
+        </p>
+        <p>
+          第二个坑是固定定位元素。顶栏、悬浮按钮在竖排流里会被压成窄条，因为它们继承了父级的书写方向，却又按视口坐标定位。
+        </p>
+        <blockquote>
+          第三个坑最容易被忽略：把 writing-mode 加在整页 html 上，等于要求整站的所有布局都按竖排重新计算一遍，而绝大多数门户和社区站的布局根本经不起这种重算。
+        </blockquote>
+
+        <h2>更稳妥的做法</h2>
+        <p>
+          如果目的只是「读得舒服」，正确的做法不是改造原页面，而是把正文抽出来，放进一个独立的竖排阅读层。原页面保持不动，阅读层只负责排版，两者互不干扰，问题自然消失。
+        </p>
+        <p>
+          这层浮层里可以自由设定列高、列间距、字体和字号，还能顺手去掉广告、侧栏和弹窗。对长时间竖排阅读来说，这比在原文页面上做任何 CSS 手术都更实际。
+        </p>
+      </article>
+
+      <aside>
+        <div class="box">
+          <h3>相关阅读</h3>
+          <ul>
+            <li>回鹘式蒙古文的字母表</li>
+            <li>竖排标点怎么旋转</li>
+            <li>text-combine-upright 做縦中横</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>热门标签</h3>
+          <ul>
+            <li>蒙古文输入法</li>
+            <li>竖排排版</li>
+            <li>字体设计</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer>© 2026 蒙古文化周刊 · 本页仅用于扩展效果测试</footer>
+  </body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="" width="22" height="22" />
+        <span>竖排阅读</span>
+      </div>
+      <span class="ver">v4.6</span>
+    </header>
+
+    <div id="unsupported" class="notice" hidden>
+      这个页面改不了（浏览器内置页、扩展商店等受保护页面）。
+    </div>
+
+    <main id="panel">
+      <div class="row master">
+        <div>
+          <div class="label">本站开启竖排阅读</div>
+          <div class="sub" id="host">—</div>
+        </div>
+        <button id="toggle" class="switch" role="switch" aria-checked="false">
+          <span class="knob"></span>
+        </button>
+      </div>
+
+      <div class="section">
+        <div class="label">竖排方式</div>
+        <div class="chips three" id="modes">
+          <button class="chip" data-mode="auto">
+            <b>自动</b><i>浮层 / 就地</i>
+          </button>
+          <button class="chip" data-mode="inline">
+            <b>就地竖排</b><i>原地变竖</i>
+          </button>
+          <button class="chip" data-mode="list">
+            <b>文字列表</b><i>全文清单</i>
+          </button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+      </div>
+
+      <div class="section">
+        <div class="label">排版方向</div>
+        <div class="chips three" id="directions">
+          <button class="chip" data-direction="cjk-mixed">
+            <b>中文右起</b><i>数字旋转</i>
+          </button>
+          <button class="chip" data-direction="cjk-upright">
+            <b>中文右起</b><i>数字直立</i>
+          </button>
+          <button class="chip" data-direction="mongolian">
+            <b>蒙文左起</b><i>vertical-lr</i>
+          </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="row between">
+          <span class="label">字号缩放 <i class="tag">浮层</i></span>
+          <span class="val" id="scaleVal">1.00×</span>
+        </div>
+        <input type="range" id="scale" min="0.8" max="1.8" step="0.05" value="1" />
+      </div>
+
+      <div class="section">
+        <div class="row between">
+          <span class="label">行距 / 列间距 <i class="tag">浮层</i></span>
+          <span class="val" id="lineVal">2.00</span>
+        </div>
+        <input type="range" id="line" min="1.5" max="3" step="0.05" value="2" />
+      </div>
+
+      <div class="section">
+        <label class="check">
+          <input type="checkbox" id="serif" checked />
+          <span>衬线字体（宋体，仅浮层生效）</span>
+        </label>
+      </div>
+
+      <p class="hint">
+        「自动」优先用阅读浮层（排版最好）；首页、列表页没有长正文时，自动改成把页面上的文字块原地竖起来。
+      </p>
+
+      <div class="section">
+        <div class="row between">
+          <span class="label">划词翻译</span>
+          <button id="selToggle" class="switch" role="switch" aria-checked="true">
+            <span class="knob"></span>
+          </button>
+        </div>
+        <p class="hint" id="selHint">
+          选中任意文字 → 点「译」：先查全局词库（任何网站存过的都能命中），没有才调机译。快捷键 Alt+Shift+T。
+        </p>
+      </div>
+
+      <div class="section keep-on">
+        <div class="row between">
+          <span class="label">页面显示蒙古文 <i class="tag">替换竖排汉字</i></span>
+          <button id="mnToggle" class="switch" role="switch" aria-checked="false">
+            <span class="knob"></span>
+          </button>
+        </div>
+        <p class="hint" id="mnHint">
+          打开后，页面上竖起来的汉字会直接换成蒙古文：先查全局词库，没有才调翻译 API 并自动入库；关掉立刻恢复原文。
+        </p>
+      </div>
+
+      <div class="section api keep-on">
+        <div class="row between">
+          <span class="label">翻译 API</span>
+          <span class="api-state" id="apiState">检测中…</span>
+        </div>
+        <p class="hint">
+          不用自己去网站设置：点一下自动读取登录凭证、实测接口并保存，之后所有翻译直接可用。没登录会打开登录页，登录完成瞬间自动接入。
+        </p>
+        <div class="api-ops">
+          <button id="qConnect" class="primary">一键接入 API</button>
+          <button id="qApiTest">测试连接</button>
+          <button id="apiManualToggle" class="link">手动填凭证</button>
+        </div>
+        <div class="api-manual" id="apiManualBox" hidden>
+          <input id="apiEndpoint" type="text" placeholder="接口地址（默认 https://ai.nmgoyun.com）" />
+          <input id="apiToken" type="text" placeholder="Admin-Token（留空则自动读取 Cookie）" />
+          <div class="api-manual-ops">
+            <button id="apiSave">保存并接入</button>
+            <button id="apiDisconnect" class="link">断开</button>
+          </div>
+        </div>
+        <p class="hint api-msg" id="apiMsg"></p>
+      </div>
+
+      <div class="section keep-on">
+        <div class="row between">
+          <span class="label">词库</span>
+          <span class="quick">
+            <button id="qTranslate">一键翻译</button>
+            <button id="qSave">一键保存</button>
+            <button id="qSync">一键同步</button>
+            <button id="openDict" class="link">打开 →</button>
+          </span>
+        </div>
+        <p class="hint" id="dictStat">—</p>
+        <div class="file-ops">
+          <button id="qImport">导入文件</button>
+          <button id="qExport">导出 JSON</button>
+          <button id="qExportCsv" class="link">CSV</button>
+          <button id="qCopyJson" class="link">复制</button>
+          <input id="qFile" type="file" hidden accept=".json,.csv,.txt,application/json,text/csv,text/plain" />
+        </div>
+        <p class="hint file-msg" id="dictFileMsg"></p>
+      </div>
+
+      <div class="foot">
+        <span>Alt+Shift+V 竖排 · Alt+Shift+K 词库</span>
+        <button id="reset" class="link">恢复默认</button>
+      </div>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

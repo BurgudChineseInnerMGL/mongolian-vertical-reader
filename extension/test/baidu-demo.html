@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>百度搜索结果页 · 竖排效果本地对照</title>
+    <link rel="stylesheet" href="../vertical.css" />
+    <style>
+      /* ---- 模拟百度搜索结果页（横排原样，仅用于本地对照） ---- */
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 14px/1.54 arial, "Microsoft YaHei", sans-serif;
+        color: #333;
+        background: #fff;
+      }
+      a { color: #333; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      #head {
+        position: fixed; top: 0; left: 0; right: 0; height: 44px;
+        background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+        display: flex; align-items: center; gap: 18px; padding: 0 20px; z-index: 9;
+      }
+      #head .logo { font-weight: 700; color: #2932e1; font-size: 18px; }
+      #head nav { display: flex; gap: 16px; font-size: 13px; }
+      .wrap { padding: 60px 20px 0; display: flex; gap: 40px; max-width: 1200px; margin: 0 auto; }
+      .s_form { margin-bottom: 22px; }
+      .s_ipt_wr { display: flex; border: 2px solid #b8b8b8; border-radius: 10px; width: 560px; }
+      .s_ipt_wr input { flex: 1; border: 0; outline: 0; padding: 10px 14px; font-size: 16px; }
+      .s_btn {
+        border: 0; background: #4e6ef2; color: #fff; padding: 0 22px;
+        font-size: 16px; border-radius: 0 8px 8px 0; cursor: pointer;
+      }
+      #content_left { width: 640px; flex: none; }
+      .result { margin-bottom: 26px; }
+      .result h3 { margin: 0 0 4px; font-size: 18px; font-weight: 400; line-height: 1.4; }
+      .result h3 a { color: #2440b3; }
+      .result h3 em { color: #c00; font-style: normal; }
+      .c-color { color: #008000; font-size: 13px; margin-bottom: 2px; }
+      .c-color span { color: #666; }
+      .c-abstract { color: #333; font-size: 14px; line-height: 1.72; }
+      .c-abstract em { color: #c00; font-style: normal; }
+      .c-tools { font-size: 13px; color: #666; margin-top: 4px; }
+      .c-tools a { color: #666; margin-right: 12px; }
+      #content_right { width: 340px; flex: none; }
+      .card { border: 1px solid #eee; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+      .card h4 { margin: 0 0 10px; font-size: 15px; }
+      .card li { margin-bottom: 6px; font-size: 13px; color: #2440b3; }
+      .card ol, .card ul { margin: 0; padding-left: 18px; }
+      .baidu-foot { color: #999; font-size: 13px; padding: 20px; text-align: center; }
+
+    </style>
+  </head>
+  <body>
+    <div id="head">
+      <span class="logo">百度</span>
+      <nav><a href="#">新闻</a><a href="#">hao123</a><a href="#">地图</a><a href="#">贴吧</a><a href="#">视频</a><a href="#">图片</a></nav>
+    </div>
+
+    <div class="wrap">
+      <div id="content_left">
+        <form class="s_form" onsubmit="return false">
+          <div class="s_ipt_wr">
+            <input value="传统蒙古文 竖排 排版" />
+            <button class="s_btn">百度一下</button>
+          </div>
+        </form>
+
+        <div class="result">
+          <h3><a href="#">传统<em>蒙古文</em>为什么是<em>竖排</em>书写的？_百度知道</a></h3>
+          <div class="c-color">zhidao.baidu.com<span> › 教育/科学</span></div>
+          <div class="c-abstract">
+            蒙古文采用<em>竖排</em>书写，自上而下成行，行序从左向右。这与回鹘文的书写传统一脉相承，字母在词首、词中、词尾有不同写法，形成连写。进入数字时代后，Unicode 为蒙古文分配了独立编码区段，Chrome 与 Firefox 均可通过 writing-mode 实现原生竖排渲染。
+          </div>
+          <div class="c-tools"><a href="#">百度快照</a><a href="#">2 个回答</a><span>2024-11-08</span></div>
+        </div>
+
+        <div class="result">
+          <h3><a href="#">CSS writing-mode 完全指南：中日韩竖排与蒙古文竖排的差异</a></h3>
+          <div class="c-color">developer.mozilla.org<span> › docs › CSS</span></div>
+          <div class="c-abstract">
+            writing-mode 取值 vertical-rl 表示文字自上而下、行自右向左，适用于中文、日文竖排；vertical-lr 表示文字自上而下、行自左向右，适用于传统蒙古文。text-orientation 控制横向文字在竖排流中的方向，upright 让拉丁字母直立，mixed 则整体旋转 90 度。
+          </div>
+          <div class="c-tools"><a href="#">百度快照</a><span>2025-03-19</span></div>
+        </div>
+
+        <div class="result">
+          <h3><a href="#">蒙古文竖排网页排版实践：从字体到行距的 7 个细节</a></h3>
+          <div class="c-color">jianshu.com<span> › p › 8f2c</span></div>
+          <div class="c-abstract">
+            竖排不是简单把 writing-mode 设成 vertical-lr 就完事。列间距应当用 line-height 控制而非 margin，标点需要旋转，数字建议用 text-combine-upright 做縦中横，图片要去掉固定宽度限制，否则整列会被撑爆。
+          </div>
+          <div class="c-tools"><a href="#">百度快照</a><span>2025-07-02</span></div>
+        </div>
+
+        <div class="result">
+          <h3><a href="#">竖排文本阅读扩展推荐 - 少数派</a></h3>
+          <div class="c-color">sspai.com<span> › post</span></div>
+          <div class="c-abstract">
+            市面上已有若干把网页转成竖排的浏览器插件，共同思路是给 html 元素加 writing-mode 并解除原有的宽度限制，同时把 position: fixed 的导航栏单独拉回横排，否则顶栏会变成一根很窄的竖条。
+          </div>
+          <div class="c-tools"><a href="#">百度快照</a><span>2025-01-11</span></div>
+        </div>
+
+        <div class="baidu-foot">百度为您找到相关结果约 3,480,000 个</div>
+      </div>
+
+      <div id="content_right">
+        <div class="card">
+          <h4>相关搜索</h4>
+          <ul>
+            <li><a href="#">蒙古文竖排输入法</a></li>
+            <li><a href="#">writing-mode 兼容性</a></li>
+            <li><a href="#">竖排文字 从右往左</a></li>
+            <li><a href="#">蒙古文 字体 下载</a></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>大家都在搜</h4>
+          <ol>
+            <li><a href="#">传统蒙古文 字母表</a></li>
+            <li><a href="#">竖排 标点 旋转</a></li>
+            <li><a href="#">縦中横 text-combine-upright</a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(20,24,32,.9);color:#dfe6f0;font-size:12px;padding:8px 14px;border-radius:999px;z-index:99">
+      本地对照页：装好扩展后点扩展图标开启「阅读浮层 / 整页竖排」，或用 test/article-demo.html 看长文效果
+    </div>
+  </body>
+</html>
