@@ -10,7 +10,7 @@
         <img src="icons/icon32.png" alt="" width="22" height="22" />
         <span>竖排阅读</span>
       </div>
-      <span class="ver">v4.6</span>
+      <span class="ver">v4.7</span>
     </header>
 
     <div id="unsupported" class="notice" hidden>
@@ -107,6 +107,18 @@
         </div>
         <p class="hint" id="mnHint">
           打开后，页面上竖起来的汉字会直接换成蒙古文：先查全局词库，没有才调翻译 API 并自动入库；关掉立刻恢复原文。
+        </p>
+      </div>
+
+      <div class="section">
+        <div class="row between">
+          <span class="label">保留原布局 <i class="tag">首页 / 列表推荐</i></span>
+          <button id="layoutToggle" class="switch" role="switch" aria-checked="true">
+            <span class="knob"></span>
+          </button>
+        </div>
+        <p class="hint">
+          卡片、导航这类短文字很多的页面只替换文字，不改盒子尺寸，卡片网格不会被撑散；长文章仍按整段竖排。关掉可恢复所有文字都竖起来的效果。
         </p>
       </div>
 

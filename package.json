@@ -1,6 +1,6 @@
 {
   "name": "mongolian-vertical-reader",
-  "version": "4.6.0",
+  "version": "4.7.0",
   "private": true,
   "description": "Chrome/Edge extension: vertical web text and Mongolian rendering",
   "scripts": {

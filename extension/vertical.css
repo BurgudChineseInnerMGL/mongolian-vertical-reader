@@ -260,6 +260,26 @@ html.vt-mongolian-font .vt-inline {
   word-break: break-all !important;
 }
 
+/* 紧凑布局（首页/列表/卡片墙）：只换文字，不改盒子尺寸、不撑高页面 */
+.vt-inline.vt-compact {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  line-height: normal !important;
+  overflow: hidden !important;
+  white-space: normal !important;
+  word-break: normal !important;
+}
+
+.vt-inline.vt-compact.vt-mn-text {
+  writing-mode: horizontal-tb !important;
+  font-size: 0.95em !important;
+  word-break: normal !important;
+}
+
 /* 竖排块里的图片不要跟着变形 */
 .vt-inline img {
   max-width: 100% !important;

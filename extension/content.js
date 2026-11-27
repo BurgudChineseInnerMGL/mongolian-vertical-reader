@@ -16,6 +16,7 @@
     mode: "auto", // auto | inline | list
     direction: "cjk-mixed", // cjk-mixed | cjk-upright | mongolian
     showMn: false, // 页面显示蒙古文：把竖起来的汉字直接换成蒙古文
+    keepLayout: true, // 首页/列表这类卡片页保留原布局，只替换文字
     scale: 1,
     lineHeight: 2,
     serif: true,
@@ -37,6 +38,7 @@
   let observer = null;
   let mutationTimer = 0;
   let resizeTimer = 0;
+  let compactActive = false; // 本页是否按「保留原布局」处理（不持久化，每次 paint 重新判断）
 
   /* 页面蒙古文替换：原件缓存 + 词库译文缓存 + 代次（防止异步回来时开关已关） */
   let mnBackups = []; // [{el, nodes:[{node, text}]}]，关掉后原样还回去
@@ -2123,6 +2125,25 @@
     return false;
   }
 
+  // 首页/列表/卡片墙：短文字特别多，整页竖排会把卡片撑成一堆空白。
+  // 这种页面只把文字换成蒙古文，盒子和页面高度保持原样；长文章仍走原来的竖排。
+  function detectCompactPage() {
+    if (!state.keepLayout) return false;
+    let shortBlocks = 0;
+    let total = 0;
+    const all = document.querySelectorAll(INLINE_SELECTOR);
+    for (let i = 0; i < all.length && i < 1500; i++) {
+      const el = all[i];
+      if (el.closest(INLINE_SKIP)) continue;
+      const len = directText(el).length;
+      if (len < 2) continue;
+      total++;
+      if (len <= 40) shortBlocks++;
+      if (total >= 24 && shortBlocks >= 18) return true;
+    }
+    return total >= 16 && shortBlocks >= 12 && shortBlocks / total >= 0.8;
+  }
+
   function markOne(el) {
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return false;
@@ -2140,6 +2161,14 @@
 
     const rect = el.getBoundingClientRect();
     if (rect.width < 8 || rect.height < 8) return false;
+
+    if (compactActive) {
+      // 紧凑模式：不写 --vt-w/--vt-h，也不碰祖先容器尺寸，CSS 只把文字横排显示，
+      // 原网页的卡片网格和页面高度因此完全不变。
+      el.classList.add("vt-inline", "vt-compact");
+      inlineMarks.push(el);
+      return true;
+    }
 
     const font = parseFloat(cs.fontSize) || 16;
     const len = own.length;
@@ -2235,7 +2264,7 @@
 
   function clearInline() {
     inlineMarks.forEach((el) => {
-      el.classList.remove("vt-inline", "vt-inline-wide", "vt-inline-block");
+      el.classList.remove("vt-inline", "vt-inline-wide", "vt-inline-block", "vt-compact");
       el.style.removeProperty("--vt-w");
       el.style.removeProperty("--vt-h");
       el.style.removeProperty("--vt-lh");
@@ -2578,6 +2607,7 @@
     restoreMnText();
     clearInline();
     capCache = new WeakMap();
+    compactActive = state.enabled && state.mode !== "list" && detectCompactPage();
 
     if (!state.enabled) {
       stopObserving();
@@ -2604,7 +2634,9 @@
         toast("这一页没找到可竖排的文字（可能整页是图片或画布）", 3600);
       } else if (showToast) {
         toast(
-          state.mode === "inline"
+          compactActive
+            ? `卡片页保留原布局，已处理 ${n} 个文字块`
+            : state.mode === "inline"
             ? `已就地竖排 ${n} 个文字块`
             : `本页没有长正文，已就地竖排 ${n} 个文字块`,
           3200
