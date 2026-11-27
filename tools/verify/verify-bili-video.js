@@ -114,7 +114,9 @@ async function shoot(p, name) {
       player: getRect(".bpx-player"),
       compact: marked.length,
       verticalInline: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
-      varH: [...document.querySelectorAll(".vt-inline")].filter(e => e.style.getPropertyValue("--vt-h")).length,
+      boxed: marked.filter(e => e.style.getPropertyValue("--vt-w") && e.style.getPropertyValue("--vt-h")).length,
+      writingMode: marked[0] ? getComputedStyle(marked[0]).writingMode : "",
+      leadingNbsp: marked.filter(e => e.textContent.startsWith("\u202f")).length,
       sample: marked.slice(0, 3).map(e => e.textContent),
       titleMn: !!(title && title.dataset.vtMnDone === "1" && !title.textContent.includes("致敬")),
       navMn: !!(nav && nav.dataset.vtMnDone === "1" && !nav.textContent.includes("首页")),
@@ -126,8 +128,10 @@ async function shoot(p, name) {
   log("1) 播放页紧凑模式:", JSON.stringify(r1));
 
   if (r1.compact < 15) throw new Error("紧凑模式没有覆盖标题和推荐卡片文字");
-  if (r1.verticalInline !== 0) throw new Error("播放页仍有文字被竖排");
-  if (r1.varH > 0) throw new Error("紧凑模式写入了 --vt-h");
+  if (r1.verticalInline !== 0) throw new Error("有文字块脱离了紧凑模式");
+  if (r1.writingMode !== "vertical-lr") throw new Error("紧凑块没有竖排（应为 vertical-lr）");
+  if (r1.boxed !== r1.compact) throw new Error("紧凑块没有锁回原盒子尺寸");
+  if (r1.leadingNbsp !== r1.compact) throw new Error("蒙古文前面缺少窄空格 U+202F");
   if (Math.abs(r1.h - before.h) / before.h > 0.12) throw new Error("播放页高度被撑高超过 12%");
   if (Math.abs(r1.player.y - before.player.y) > 2 || Math.abs(r1.player.h - before.player.h) > 2) {
     throw new Error("播放器位置或高度被改变");

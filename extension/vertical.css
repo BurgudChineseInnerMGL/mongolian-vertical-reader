@@ -260,24 +260,25 @@ html.vt-mongolian-font .vt-inline {
   word-break: break-all !important;
 }
 
-/* 紧凑布局（首页/列表/卡片墙）：只换文字，不改盒子尺寸、不撑高页面 */
+/* 紧凑布局（首页/列表/卡片墙）：每个文字块自己竖排，但锁在原盒子里，
+   视觉上是「一块一块竖着的小列」横向排开；卡片网格与页面高度不变。 */
 .vt-inline.vt-compact {
-  writing-mode: horizontal-tb !important;
+  writing-mode: vertical-lr !important;
   text-orientation: mixed !important;
-  width: auto !important;
-  height: auto !important;
+  box-sizing: border-box !important;
   max-width: 100% !important;
   max-height: none !important;
-  line-height: normal !important;
+  line-height: var(--vt-lh, normal) !important;
   overflow: hidden !important;
   white-space: normal !important;
   word-break: normal !important;
 }
 
 .vt-inline.vt-compact.vt-mn-text {
-  writing-mode: horizontal-tb !important;
+  writing-mode: vertical-lr !important;
   font-size: 0.95em !important;
-  word-break: normal !important;
+  /* 窄空格在前 + 断行交给浏览器，长标题折成多列，仍然不越出原盒子 */
+  word-break: break-all !important;
 }
 
 /* 固定导航/浮层在紧凑模式只换文字：不裁切，也不限宽 */

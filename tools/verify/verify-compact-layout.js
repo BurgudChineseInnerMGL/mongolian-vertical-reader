@@ -99,15 +99,17 @@ async function shoot(p, name) {
       writingMode: marked[0] ? getComputedStyle(marked[0]).writingMode : "",
       sample: marked.slice(0, 3).map(e => e.textContent),
       chineseLeft: document.body.innerText.includes("用一个视频讲清楚蒙古文竖排"),
-      varH: [...document.querySelectorAll(".vt-inline")].filter(e => e.style.getPropertyValue("--vt-h")).length,
+      boxed: marked.filter(e => e.style.getPropertyValue("--vt-w") && e.style.getPropertyValue("--vt-h")).length,
+      leadingNbsp: marked.filter(e => e.textContent.startsWith("\u202f")).length,
     };
   });
   log("1) 紧凑布局开启:", JSON.stringify(r1));
   log("   高度变化:", ((r1.h - before.h) / before.h * 100).toFixed(1) + "%");
   if (r1.compact < 20) throw new Error("紧凑模式没有覆盖卡片文字");
   if (Math.abs(r1.h - before.h) / before.h > 0.12) throw new Error("卡片页高度被撑高超过 12%");
-  if (r1.writingMode !== "horizontal-tb") throw new Error("紧凑模式不是水平排版");
-  if (r1.varH > 0) throw new Error("紧凑模式写入了 --vt-h，会撑高容器");
+  if (r1.writingMode !== "vertical-lr") throw new Error("紧凑模式没有竖排（应为 vertical-lr）");
+  if (r1.boxed !== r1.compact) throw new Error("紧凑块没有锁回原盒子尺寸");
+  if (r1.leadingNbsp !== r1.compact) throw new Error("蒙古文前面缺少窄空格 U+202F");
   await shoot(page, "r01-卡片页保留原布局.png");
   try { await ext.bringToFront(); await shoot(ext, "r02-popup-保留原布局开关.png"); } catch (e) {}
 

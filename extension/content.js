@@ -283,7 +283,7 @@
 
       const cached = await glossaryFind(src);
       if (cached) {
-        el.textContent = cached.mn;
+        el.textContent = mnShown(cached.mn);
         hit++;
         done++;
         continue;
@@ -304,7 +304,7 @@
         }
         continue;
       }
-      el.textContent = res.text;
+      el.textContent = mnShown(res.text);
       glossaryAdd(src, res.text, "machine").catch(() => {});
       done++;
       await new Promise((r) => setTimeout(r, 260));
@@ -518,7 +518,7 @@
       body.querySelectorAll(".vt-list-item").forEach((row) => {
         const el = row.querySelector(".vt-list-mn");
         const mn = mnMap.get(row.__key) || "";
-        if (el) el.textContent = mn;
+        if (el) el.textContent = mnShown(mn);
         if (mn) {
           hit++;
           row.__hay += " " + mn.toLowerCase();
@@ -782,7 +782,7 @@
       entry.updatedAt = Date.now();
       const has = !!(entry.mn || "").trim();
       row.classList.toggle("has-mn", has);
-      prev.textContent = has ? entry.mn : "";
+      prev.textContent = has ? mnShown(entry.mn) : "";
       todoFlag.style.display = has ? "none" : "";
       refreshDictHead();
       persistGlossary(false);
@@ -813,7 +813,7 @@
     row.append(no, zh, mn, prev, flag, todoFlag, tr, del);
     if ((entry.mn || "").trim()) {
       row.classList.add("has-mn");
-      prev.textContent = entry.mn;
+      prev.textContent = mnShown(entry.mn);
       todoFlag.style.display = "none";
     }
     prev.title = "点开蒙古文竖排大图（横排输入框看不出真实字形）";
@@ -1262,7 +1262,7 @@
     const body = mnCard.querySelector(".vt-mnc-text");
     const pos = mnCard.querySelector(".vt-mnc-pos");
     zh.textContent = e.zh || "";
-    body.textContent = e.mn || "";
+    body.textContent = mnShown(e.mn);
     body.style.fontSize = 30 * mnCardScale + "px";
     pos.textContent = mnCardIdx + 1 + " / " + list.length;
   }
@@ -1364,7 +1364,7 @@
       const mn = document.createElement("div");
       mn.className = "vt-mn-col-mn";
       mn.lang = "mn";
-      mn.textContent = e.mn || "";
+      mn.textContent = mnShown(e.mn);
       col.append(no, zh, mn);
       col.addEventListener("click", () => openMnCard(e.id));
       v.appendChild(col);
@@ -1638,6 +1638,15 @@
       .toLowerCase();
   }
 
+  // 传统蒙古文竖排时，前面放一个窄不换行空格（U+202F）再交给字体做字形组合，
+  // 否则部分字体/浏览器会把首字当成中间形，显示成断笔或方框。
+  // 只在「显示」时加，词库里存的仍然是干净的原文译文。
+  const MN_LEAD = "\u202f";
+  function mnShown(mn) {
+    const s = String(mn || "");
+    return s && !s.startsWith(MN_LEAD) ? MN_LEAD + s : s;
+  }
+
   function glossaryFind(text) {
     return new Promise((resolve) => {
       try {
@@ -1898,7 +1907,7 @@
 
     const box = document.createElement("div");
     box.className = "vt-sel-mn";
-    box.textContent = mn || "（空）";
+    box.textContent = mn ? mnShown(mn) : "（空）";
     body.appendChild(box);
 
     const ops = document.createElement("div");
@@ -1920,7 +1929,7 @@
       rep.addEventListener("click", () => {
         try {
           opts.range.deleteContents();
-          const node = document.createTextNode(mn);
+          const node = document.createTextNode(mnShown(mn));
           opts.range.insertNode(node);
           toast("已替换为蒙古文");
           closeSelCard();
@@ -2205,9 +2214,13 @@
     if (rect.width < 8 || rect.height < 8) return false;
 
     if (compactActive) {
-      // 紧凑模式：不写 --vt-w/--vt-h，也不碰祖先容器尺寸，CSS 只把文字横排显示，
-      // 原网页的卡片网格和页面高度因此完全不变。
-      // 固定导航/浮层在紧凑模式下也只换文字，不竖排；播放器仍由 inMediaBox 拦住。
+      // 紧凑模式：每个文字块仍是竖排（蒙古文列从左往右），但把它锁回原来的
+      // 盒子宽高里，于是「单块竖、总体横」——卡片网格和页面高度完全不变。
+      // 固定导航/浮层同样只换文字；播放器仍由 inMediaBox 拦住。
+      const font = parseFloat(cs.fontSize) || 16;
+      el.style.setProperty("--vt-w", Math.round(rect.width) + "px");
+      el.style.setProperty("--vt-h", Math.round(rect.height) + "px");
+      el.style.setProperty("--vt-lh", Math.round(font * 1.05) + "px");
       el.classList.add("vt-inline", "vt-compact");
       if (fixedLayer) el.classList.add("vt-compact-fixed");
       inlineMarks.push(el);
@@ -2414,7 +2427,7 @@
   function swapElText(el, nodes, mn) {
     backupMnText(el, nodes);
     pauseObserver(() => {
-      if (nodes[0] && nodes[0].parentNode) nodes[0].nodeValue = mn;
+      if (nodes[0] && nodes[0].parentNode) nodes[0].nodeValue = mnShown(mn);
       for (let i = 1; i < nodes.length; i++) {
         if (nodes[i].parentNode) nodes[i].nodeValue = "";
       }
@@ -2447,7 +2460,7 @@
       if (!placeholderBackups.some((b) => b.el === el)) {
         placeholderBackups.push({ el, text });
       }
-      el.setAttribute("placeholder", mn);
+      el.setAttribute("placeholder", mnShown(mn));
       el.dataset.vtMnPh = "1";
       el.__vtMnPhShown = normTerm(mn);
     }

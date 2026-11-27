@@ -83,13 +83,13 @@ async function shoot(p, name) {
       ? getComputedStyle(document.querySelector(".vt-inline.vt-compact")).writingMode : "",
     placeholder: document.getElementById("kw").placeholder,
     chineseLeft: document.body.innerText.includes("黄奕发AI版人生剧本"),
-    varH: [...document.querySelectorAll(".vt-inline")].filter(e => e.style.getPropertyValue("--vt-h")).length,
+    leadingNbsp: [...document.querySelectorAll(".vt-inline.vt-compact")].filter(e => e.textContent.startsWith("\u202f")).length,
   }));
   log("1) 百度首页:", JSON.stringify(r1));
   if (r1.compact < 10) throw new Error("首页没有进入紧凑模式");
-  if (r1.vertical !== 0 || r1.writingMode !== "horizontal-tb") throw new Error("首页仍是竖排");
-  if (r1.placeholder !== MN) throw new Error("placeholder 没有换成蒙古文");
-  if (r1.varH > 0) throw new Error("紧凑模式写入了 --vt-h");
+  if (r1.vertical !== 0 || r1.writingMode !== "vertical-lr") throw new Error("首页文字块没有竖排");
+  if (r1.placeholder !== "\u202f" + MN) throw new Error("placeholder 没有换成带窄空格的蒙古文");
+  if (r1.leadingNbsp !== r1.compact) throw new Error("蒙古文前面缺少窄空格 U+202F");
   await shoot(page, "r01-百度首页紧凑布局.png");
 
   /* --- 2. 搜索结果页：带 wd 参数应强制紧凑 --- */
@@ -104,7 +104,7 @@ async function shoot(p, name) {
   }));
   log("2) 搜索结果页:", JSON.stringify(r2));
   if (r2.compact < 10 || r2.vertical !== 0) throw new Error("搜索结果页没有进入紧凑模式");
-  if (r2.buttonMode !== "horizontal-tb") throw new Error("搜索按钮仍被竖排");
+  if (r2.buttonMode !== "vertical-lr") throw new Error("搜索按钮没有竖排");
   await shoot(page, "r02-搜索结果页紧凑布局.png");
 
   /* --- 3. 关掉页面显示蒙古文：占位文字与正文都应还原 --- */
