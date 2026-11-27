@@ -17,6 +17,7 @@
     direction: "cjk-mixed", // cjk-mixed | cjk-upright | mongolian
     showMn: false, // 页面显示蒙古文：把竖起来的汉字直接换成蒙古文
     keepLayout: true, // 首页/列表这类卡片页保留原布局，只替换文字
+    mnSize: "normal", // 蒙文列高：small | normal | large（适度调整 UI 大小）
     scale: 1,
     lineHeight: 2,
     serif: true,
@@ -1638,13 +1639,63 @@
       .toLowerCase();
   }
 
-  // 传统蒙古文竖排时，前面放一个窄不换行空格（U+202F）再交给字体做字形组合，
-  // 否则部分字体/浏览器会把首字当成中间形，显示成断笔或方框。
-  // 只在「显示」时加，词库里存的仍然是干净的原文译文。
+  // 传统蒙古文竖排时，每个词前面都要放一个窄不换行空格（U+202F）再交给字体做
+  // 字形组合，否则部分字体/浏览器会把首字当成中间形，显示成断笔或方框。
+  // 只在「显示」时加，词库里存的仍然是干净的原文译文；复制出去的也是干净译文。
   const MN_LEAD = "\u202f";
+  // 断词只认「空格」：普通空白、U+202F、U+3000 都算词间空格。
+  // ZWJ(U+200D)、变体选择符(U+180B~180F)、MVS 属于词内连写成分，绝不能拆。
+  const MN_SPLIT = /[\s\u3000]+/u;
+  const MN_ZERO = /[\u180b-\u180f\u200b-\u200f\ufeff]/u;
+
+  function mnWords(mn) {
+    return String(mn || "")
+      .split(MN_SPLIT)
+      .map((w) => w.trim())
+      .filter(Boolean);
+  }
+
   function mnShown(mn) {
-    const s = String(mn || "");
-    return s && !s.startsWith(MN_LEAD) ? MN_LEAD + s : s;
+    const words = mnWords(mn);
+    if (!words.length) return String(mn || "");
+    return words.map((w) => MN_LEAD + w).join(" ");
+  }
+
+  // 估算一列要占多少「字高」：零宽控制符不占高度
+  function mnGlyphCount(s) {
+    let n = 0;
+    for (const ch of String(s)) if (!MN_ZERO.test(ch)) n++;
+    return n;
+  }
+
+  // 「一词一列、整体横向」：只在空格处分词，词内绝不折断；
+  // 每词前都有 U+202F；所有词共用一个按可用高度自适应缩放的字号，
+  // 放不下时只让 UI 适度长高，不裁切、不缩小到看不清。
+  function mnWordFragment(mn, opts) {
+    const words = mnWords(mn);
+    const k = (opts && opts.scale) || 1;
+    const base = k * Math.max(11, Math.min((opts && opts.font) || 14, 16));
+    const cap = k * Math.max(48, Math.min((opts && opts.cap) || 108, 168));
+    const frag = document.createDocumentFragment();
+    if (!words.length) {
+      frag.appendChild(document.createTextNode(mnShown(mn)));
+      return { frag, font: base, height: Math.ceil(base * 2) };
+    }
+    const maxGlyphs = Math.max.apply(
+      null,
+      words.map((w) => mnGlyphCount(MN_LEAD + w))
+    );
+    let font = Math.min(base, cap / (maxGlyphs * 1.08));
+    font = Math.max(8 * k, Math.round(font * 100) / 100);
+    const height = Math.ceil(maxGlyphs * font * 1.08) + 2;
+    words.forEach((w, i) => {
+      if (i) frag.appendChild(document.createTextNode(" ")); // 唯一的换行机会
+      const span = document.createElement("span");
+      span.className = "vt-mn-word";
+      span.textContent = MN_LEAD + w;
+      frag.appendChild(span);
+    });
+    return { frag, font, height };
   }
 
   function glossaryFind(text) {
@@ -2004,6 +2055,7 @@
   const INLINE_SKIP =
     "script,style,noscript,svg,canvas,video,iframe,input,textarea,select," +
     "pre,code,[contenteditable=true],.vt-reader,.vt-inline," +
+    ".vt-mn-words,.vt-mn-word," +
     // 播放器 / 弹幕 / 播放控件：里面全是交互控件和绝对值定位的浮层，
     // 竖过来只会把整个播放区撑塌，且没有任何阅读收益。
     // B 站的播放器节点同时出现在 class 与 id 上，两边都要拦住。
@@ -2115,6 +2167,18 @@
     return false;
   }
 
+  // 卡片封面常被包成 <div><picture><img>…</picture></div>，只查直接子标签会漏。
+  // 只用于「被标记的元素本身」：不能因为卡片里有封面，就连卡片标题也一起跳过。
+  function hasMediaDescendant(el, depth) {
+    for (const c of el.children) {
+      const t = c.tagName;
+      if (t === "VIDEO" || t === "CANVAS" || t === "IFRAME" || t === "PICTURE") return true;
+      if (t === "IMG" && c.getBoundingClientRect().width > 60) return true;
+      if (depth > 0 && c.children.length && hasMediaDescendant(c, depth - 1)) return true;
+    }
+    return false;
+  }
+
   function inMediaBox(el) {
     if (isMediaBox(el)) return true;
     let a = el.parentElement;
@@ -2197,30 +2261,45 @@
     if (cs.display === "none" || cs.visibility === "hidden") return false;
     const fixedLayer =
       cs.position === "fixed" || cs.position === "sticky" || inFixedLayer(el);
-    if (inMediaBox(el)) return false;
+    // 自己就是媒体盒子（播放器、封面容器）→ 一律不动。
+    // 紧凑模式不再改原元素的宽高和排版，所以「父级里有封面图」不再连带跳过标题；
+    // 只有整页竖排时才需要把图片盒子里的叠字一起排除。
+    if (isMediaBox(el) || hasMediaDescendant(el, 2)) return false;
+    if (!compactActive && inMediaBox(el)) return false;
+    // content-visibility:auto/hidden 的容器会被浏览器跳过渲染，改它的文字和盒子
+    // 会让懒加载的封面永远不出现（B 站首页卡片正是这种结构）
+    if (cs.contentVisibility === "auto" || cs.contentVisibility === "hidden") return false;
 
     // 直接文本要占主导，避免把外层容器当成文字块重复处理；
     // 但 <a>/<h3> 这类标题常被 <em> 高亮拆碎，要按整块文字算，否则会留下红色中文
     const own = directText(el);
     const total = (el.textContent || "").replace(/\s/g, "").length;
     const inlineText = el.matches(INLINE_TEXT_TAGS);
+    // 紧凑模式下译文放在 .vt-mn-words 容器里，原文本节点已被清空，
+    // 不能再按「直接文本」判定，否则替换后会被当成空块取消标记。
+    const mnHolder = el.dataset.vtMnDone === "1" && !!el.querySelector(".vt-mn-words");
     // 蒙文译文有时只有一个词，单字也要能竖起来
     const minLen = state.showMn && el.dataset.vtMnDone === "1" ? 1 : 2;
-    const len = inlineText ? total : own.length;
+    const len = inlineText || mnHolder ? total : own.length;
     if (len < minLen) return false;
-    if (!inlineText && total > 0 && own.length < total * 0.5) return false;
+    if (!mnHolder && !inlineText && total > 0 && own.length < total * 0.5) return false;
 
     const rect = el.getBoundingClientRect();
     if (rect.width < 8 || rect.height < 8) return false;
 
     if (compactActive) {
-      // 紧凑模式：每个文字块仍是竖排（蒙古文列从左往右），但把它锁回原来的
-      // 盒子宽高里，于是「单块竖、总体横」——卡片网格和页面高度完全不变。
-      // 固定导航/浮层同样只换文字；播放器仍由 inMediaBox 拦住。
+      // 紧凑模式：原网页元素保持自己的横排流，只锁回原宽度。
+      // 绝不写 --vt-h、绝不裁切、绝不改 writing-mode —— 封面/懒加载/卡片网格
+      // 的尺寸计算因此完全不受影响。蒙古文的「词」自己竖成小列，横向并排。
       const font = parseFloat(cs.fontSize) || 16;
       el.style.setProperty("--vt-w", Math.round(rect.width) + "px");
-      el.style.setProperty("--vt-h", Math.round(rect.height) + "px");
+      el.style.removeProperty("--vt-h");
       el.style.setProperty("--vt-lh", Math.round(font * 1.05) + "px");
+      const holder = el.querySelector(".vt-mn-words");
+      if (holder) {
+        const h = Math.ceil(holder.getBoundingClientRect().height);
+        if (h > 0) el.style.setProperty("--vt-compact-min-h", h + "px");
+      }
       el.classList.add("vt-inline", "vt-compact");
       if (fixedLayer) el.classList.add("vt-compact-fixed");
       inlineMarks.push(el);
@@ -2333,6 +2412,7 @@
       el.style.removeProperty("--vt-w");
       el.style.removeProperty("--vt-h");
       el.style.removeProperty("--vt-lh");
+      el.style.removeProperty("--vt-compact-min-h");
     });
     inlineMarks = [];
 
@@ -2387,21 +2467,33 @@
     mnGen++;
     pauseObserver(() => {
       for (const b of mnBackups) {
+        // 先摘掉我们注入的词列容器，再逐字还原原文本节点
+        const holder = b.el.querySelector(".vt-mn-words");
+        if (holder) holder.remove();
+        delete b.el.__vtMnHolder;
+        b.el.style.removeProperty("--vt-compact-min-h");
         for (const r of b.nodes) {
           if (r.node.parentNode) r.node.nodeValue = r.text;
         }
       }
       // 兜底：即便备份被网页改过，也不能留下蒙文样式/标记
+      document.querySelectorAll(".vt-mn-words").forEach((h) => h.remove());
       document.querySelectorAll(".vt-mn-text,[data-vt-mn-done]").forEach((el) => {
         el.classList.remove("vt-mn-text");
         delete el.dataset.vtMnDone;
         delete el.__vtMnShown;
+        delete el.__vtMnHolder;
+        el.style.removeProperty("--vt-compact-min-h");
       });
       for (const b of placeholderBackups) {
         if (b.el.isConnected) b.el.setAttribute("placeholder", b.text);
       }
       document.querySelectorAll("[data-vt-mn-ph]").forEach((el) => {
-        el.removeAttribute("placeholder");
+        // 属性本身必须留着，否则二次开启时 input[placeholder] 就再也选不到了
+        if (el.dataset.vtMnPhSrc !== undefined) {
+          el.setAttribute("placeholder", el.dataset.vtMnPhSrc);
+          delete el.dataset.vtMnPhSrc;
+        }
         delete el.dataset.vtMnPh;
         delete el.__vtMnPhShown;
       });
@@ -2426,20 +2518,58 @@
 
   function swapElText(el, nodes, mn) {
     backupMnText(el, nodes);
-    pauseObserver(() => {
-      if (nodes[0] && nodes[0].parentNode) nodes[0].nodeValue = mnShown(mn);
-      for (let i = 1; i < nodes.length; i++) {
-        if (nodes[i].parentNode) nodes[i].nodeValue = "";
-      }
-    });
+
+    if (!compactActive) {
+      // 文章/整段竖排：整块仍是竖排文字流，只在空格处换列（CSS 里 keep-all），
+      // 每个词前都有窄空格，词内不折断。
+      pauseObserver(() => {
+        if (nodes[0] && nodes[0].parentNode) nodes[0].nodeValue = mnShown(mn);
+        for (let i = 1; i < nodes.length; i++) {
+          if (nodes[i].parentNode) nodes[i].nodeValue = "";
+        }
+      });
+    } else {
+      // 紧凑页面：原网页元素保持横排，只把译文换成「一词一列」的内联容器。
+      // 原文本节点保留（清空内容），关闭开关时能逐字还原，也不会破坏框架 vnode。
+      const cs = getComputedStyle(el);
+      const font = parseFloat(cs.fontSize) || 14;
+      const rect = el.getBoundingClientRect();
+      const fixed = el.classList.contains("vt-compact-fixed");
+      // 固定顶栏空间小，卡片标题允许适度长高；两者都不裁切
+      const cap = fixed
+        ? Math.max(52, Math.min(rect.height, 68))
+        : Math.max(96, Math.min(Math.max(rect.height, font * 7), 150));
+      const sizeScale = { small: 0.78, normal: 1, large: 1.22 }[state.mnSize] || 1;
+      const made = mnWordFragment(mn, { font, cap, scale: sizeScale });
+      pauseObserver(() => {
+        const old = el.querySelector(".vt-mn-words");
+        if (old) old.remove();
+        for (const n of nodes) n.nodeValue = "";
+        const holder = document.createElement("span");
+        holder.className = "vt-mn-words";
+        holder.style.setProperty("--vt-word-fs", made.font + "px");
+        holder.style.setProperty("--vt-words-h", made.height + "px");
+        holder.appendChild(made.frag);
+        const anchor = nodes[0];
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(holder, anchor);
+        else el.appendChild(holder);
+        el.__vtMnHolder = holder;
+      });
+      // 适度调整 UI：只抬高文字盒子，不动宽度、不锁高度、不裁切
+      el.style.setProperty("--vt-compact-min-h", made.height + "px");
+      el.style.setProperty("--vt-w", Math.round(el.getBoundingClientRect().width) + "px");
+    }
+
     el.classList.add("vt-mn-text");
     el.dataset.vtMnDone = "1";
     // 原文/译文比对一律用归一化键，空格差异不算「文字变了」
     el.__vtMnShown = normTerm(mn);
 
-    // 蒙文和汉字长度不同，按新文字重新算列数/列高
-    unmarkOne(el);
-    if (el.isConnected) markOne(el);
+    if (!compactActive) {
+      // 蒙文和汉字长度不同，按新文字重新算列数/列高
+      unmarkOne(el);
+      if (el.isConnected) markOne(el);
+    }
   }
 
   // 搜索框里的提示文字也是页面文字，但它是属性不是文本节点，单独处理
@@ -2459,6 +2589,7 @@
       if (!mn || gen !== mnGen || !state.showMn) continue;
       if (!placeholderBackups.some((b) => b.el === el)) {
         placeholderBackups.push({ el, text });
+        el.dataset.vtMnPhSrc = text; // 属性上留一份原文，框架重写后也能还原
       }
       el.setAttribute("placeholder", mnShown(mn));
       el.dataset.vtMnPh = "1";
@@ -2495,10 +2626,20 @@
       const text = nodes.map((n) => n.nodeValue).join("").replace(/\s/g, "");
       if (!text) continue;
       if (el.dataset.vtMnDone === "1" && el.__vtMnShown === normTerm(text)) continue;
-      // 网页框架把文字改回汉字了：重新备份、重新翻
+      // 网页框架把文字改回汉字了：清掉旧的词列容器，重新备份、重新翻
       if (el.dataset.vtMnDone === "1") {
+        const old = el.querySelector(".vt-mn-words");
+        if (old) old.remove();
+        delete el.__vtMnHolder;
         mnBackups = mnBackups.filter((b) => b.el !== el);
         delete el.dataset.vtMnDone;
+        // 拿掉词列后重新取原文，否则会把蒙文当成中文再翻一次
+        const fresh = directTextNodes(el);
+        if (!fresh.length) continue;
+        const src = fresh.map((n) => n.nodeValue).join("").replace(/\s/g, "");
+        if (!src) continue;
+        todo.push({ el, nodes: fresh, text: src });
+        continue;
       }
       todo.push({ el, nodes, text });
     }
@@ -2645,6 +2786,7 @@
     el.style.removeProperty("--vt-w");
     el.style.removeProperty("--vt-h");
     el.style.removeProperty("--vt-lh");
+    el.style.removeProperty("--vt-compact-min-h");
     const i = inlineMarks.indexOf(el);
     if (i >= 0) inlineMarks.splice(i, 1);
   }

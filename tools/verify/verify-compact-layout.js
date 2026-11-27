@@ -90,26 +90,38 @@ async function shoot(p, name) {
 
   const r1 = await page.evaluate(() => {
     const marked = [...document.querySelectorAll(".vt-inline.vt-compact.vt-mn-text")];
+    const words = [...document.querySelectorAll(".vt-mn-word")];
+    const w0 = words[0] ? getComputedStyle(words[0]) : null;
     return {
       h: document.body.scrollHeight,
       w: document.body.scrollWidth,
       compact: marked.length,
       inline: document.querySelectorAll(".vt-inline").length,
       verticalInline: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
-      writingMode: marked[0] ? getComputedStyle(marked[0]).writingMode : "",
-      sample: marked.slice(0, 3).map(e => e.textContent),
+      blockMode: marked[0] ? getComputedStyle(marked[0]).writingMode : "",
+      wordMode: w0 ? w0.writingMode : "",
+      wordNoWrap: w0 ? w0.whiteSpace : "",
+      wordBreak: w0 ? w0.wordBreak : "",
+      words: words.length,
+      leadNbsp: words.filter(e => e.textContent.startsWith("\u202f")).length,
+      clipped: marked.filter(e => getComputedStyle(e).overflow !== "visible").length,
+      lockedH: marked.filter(e => e.style.getPropertyValue("--vt-h")).length,
+      boxed: marked.filter(e => e.style.getPropertyValue("--vt-w")).length,
       chineseLeft: document.body.innerText.includes("用一个视频讲清楚蒙古文竖排"),
-      boxed: marked.filter(e => e.style.getPropertyValue("--vt-w") && e.style.getPropertyValue("--vt-h")).length,
-      leadingNbsp: marked.filter(e => e.textContent.startsWith("\u202f")).length,
+      sample: marked.slice(0, 3).map(e => e.textContent),
     };
   });
   log("1) 紧凑布局开启:", JSON.stringify(r1));
   log("   高度变化:", ((r1.h - before.h) / before.h * 100).toFixed(1) + "%");
   if (r1.compact < 20) throw new Error("紧凑模式没有覆盖卡片文字");
-  if (Math.abs(r1.h - before.h) / before.h > 0.12) throw new Error("卡片页高度被撑高超过 12%");
-  if (r1.writingMode !== "vertical-lr") throw new Error("紧凑模式没有竖排（应为 vertical-lr）");
-  if (r1.boxed !== r1.compact) throw new Error("紧凑块没有锁回原盒子尺寸");
-  if (r1.leadingNbsp !== r1.compact) throw new Error("蒙古文前面缺少窄空格 U+202F");
+  if (r1.blockMode !== "horizontal-tb") throw new Error("原网页元素被改成了竖排，会影响封面/懒加载");
+  if (r1.wordMode !== "vertical-lr") throw new Error("蒙古文词没有竖排");
+  if (r1.wordNoWrap !== "nowrap" || r1.wordBreak !== "keep-all") throw new Error("蒙古文词内仍可能被折断");
+  if (r1.words < r1.compact) throw new Error("没有生成词级竖列");
+  if (r1.leadNbsp !== r1.words) throw new Error("蒙古文词前面缺少窄空格 U+202F");
+  if (r1.clipped !== 0 || r1.lockedH !== 0) throw new Error("紧凑块仍在裁切或锁死高度");
+  if (r1.w > before.w + 2) throw new Error("页面出现横向溢出");
+  if (Math.abs(r1.h - before.h) / before.h > 0.75) throw new Error("卡片页被撑高过多（UI 自适应失控）");
   await shoot(page, "r01-卡片页保留原布局.png");
   try { await ext.bringToFront(); await shoot(ext, "r02-popup-保留原布局开关.png"); } catch (e) {}
 

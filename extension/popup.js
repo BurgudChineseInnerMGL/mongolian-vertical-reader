@@ -14,6 +14,7 @@ const els = {
   serif: $("serif"),
   mnToggle: $("mnToggle"),
   layoutToggle: $("layoutToggle"),
+  mnSizes: $("mnSizes"),
   reset: $("reset"),
   openDict: $("openDict"),
   selToggle: $("selToggle"),
@@ -75,6 +76,9 @@ function render() {
 
   els.mnToggle.setAttribute("aria-checked", String(!!state.showMn));
   els.layoutToggle.setAttribute("aria-checked", String(state.keepLayout !== false));
+  els.mnSizes.querySelectorAll(".chip").forEach((c) => {
+    c.classList.toggle("active", c.dataset.size === (state.mnSize || "normal"));
+  });
   els.directions.querySelectorAll(".chip").forEach((c) => {
     const active = state.showMn ? "mongolian" : state.direction;
     c.classList.toggle("active", c.dataset.direction === active);
@@ -146,6 +150,14 @@ els.layoutToggle.addEventListener("click", () => {
   push(true);
 });
 
+els.mnSizes.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  state.mnSize = chip.dataset.size;
+  render();
+  push(true);
+});
+
 els.reset.addEventListener("click", () => {
   const enabled = state.enabled;
   state = {
@@ -154,6 +166,7 @@ els.reset.addEventListener("click", () => {
     direction: "cjk-mixed",
     showMn: false,
     keepLayout: true,
+    mnSize: "normal",
     scale: 1,
     lineHeight: 2,
     serif: true,

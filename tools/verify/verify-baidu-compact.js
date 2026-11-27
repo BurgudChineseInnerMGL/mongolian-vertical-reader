@@ -75,36 +75,50 @@ async function shoot(p, name) {
   /* --- 1. 百度首页：根路径应强制紧凑，placeholder 也要换蒙文 --- */
   await page.goto(`http://localhost:${PAGE_PORT}/`, { waitUntil: "load" });
   await sleep(4200);
-  const r1 = await page.evaluate(() => ({
-    h: document.body.scrollHeight,
-    compact: document.querySelectorAll(".vt-inline.vt-compact").length,
-    vertical: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
-    writingMode: document.querySelector(".vt-inline.vt-compact")
-      ? getComputedStyle(document.querySelector(".vt-inline.vt-compact")).writingMode : "",
-    placeholder: document.getElementById("kw").placeholder,
-    chineseLeft: document.body.innerText.includes("黄奕发AI版人生剧本"),
-    leadingNbsp: [...document.querySelectorAll(".vt-inline.vt-compact")].filter(e => e.textContent.startsWith("\u202f")).length,
-  }));
+  const r1 = await page.evaluate(() => {
+    const block = document.querySelector(".vt-inline.vt-compact");
+    const words = [...document.querySelectorAll(".vt-mn-word")];
+    return {
+      h: document.body.scrollHeight,
+      compact: document.querySelectorAll(".vt-inline.vt-compact").length,
+      vertical: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
+      blockMode: block ? getComputedStyle(block).writingMode : "",
+      wordMode: words[0] ? getComputedStyle(words[0]).writingMode : "",
+      wordNoWrap: words[0] ? getComputedStyle(words[0]).whiteSpace : "",
+      words: words.length,
+      leadNbsp: words.filter(e => e.textContent.startsWith("\u202f")).length,
+      placeholder: document.getElementById("kw").placeholder,
+      chineseLeft: document.body.innerText.includes("黄奕发AI版人生剧本"),
+      lockedH: [...document.querySelectorAll(".vt-inline.vt-compact")].filter(e => e.style.getPropertyValue("--vt-h")).length,
+    };
+  });
   log("1) 百度首页:", JSON.stringify(r1));
   if (r1.compact < 10) throw new Error("首页没有进入紧凑模式");
-  if (r1.vertical !== 0 || r1.writingMode !== "vertical-lr") throw new Error("首页文字块没有竖排");
-  if (r1.placeholder !== "\u202f" + MN) throw new Error("placeholder 没有换成带窄空格的蒙古文");
-  if (r1.leadingNbsp !== r1.compact) throw new Error("蒙古文前面缺少窄空格 U+202F");
+  if (r1.vertical !== 0 || r1.blockMode !== "horizontal-tb") throw new Error("原网页元素被改成了竖排");
+  if (r1.wordMode !== "vertical-lr" || r1.wordNoWrap !== "nowrap") throw new Error("蒙古文词没有竖排或词内会折断");
+  if (r1.lockedH !== 0) throw new Error("紧凑块仍锁死高度");
+  if (r1.placeholder.replace(/\u202f/g, "") !== MN) throw new Error("placeholder 没有换成带窄空格的蒙古文");
+  if (r1.words > 0 && r1.leadNbsp !== r1.words) throw new Error("蒙古文词前面缺少窄空格 U+202F");
   await shoot(page, "r01-百度首页紧凑布局.png");
 
   /* --- 2. 搜索结果页：带 wd 参数应强制紧凑 --- */
   await page.goto(`http://localhost:${PAGE_PORT}/test/baidu-demo.html?wd=111`, { waitUntil: "load" });
   await sleep(4200);
-  const r2 = await page.evaluate(() => ({
-    compact: document.querySelectorAll(".vt-inline.vt-compact").length,
-    vertical: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
-    button: document.querySelector(".s_btn")?.textContent,
-    buttonMode: document.querySelector(".s_btn") ? getComputedStyle(document.querySelector(".s_btn")).writingMode : "",
-    h: document.body.scrollHeight,
-  }));
+  const r2 = await page.evaluate(() => {
+    const btn = document.querySelector(".s_btn");
+    const w = btn ? btn.querySelector(".vt-mn-word") : null;
+    return {
+      compact: document.querySelectorAll(".vt-inline.vt-compact").length,
+      vertical: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
+      button: btn ? btn.textContent : "",
+      buttonMode: btn ? getComputedStyle(btn).writingMode : "",
+      buttonWordMode: w ? getComputedStyle(w).writingMode : "",
+      h: document.body.scrollHeight,
+    };
+  });
   log("2) 搜索结果页:", JSON.stringify(r2));
   if (r2.compact < 10 || r2.vertical !== 0) throw new Error("搜索结果页没有进入紧凑模式");
-  if (r2.buttonMode !== "vertical-lr") throw new Error("搜索按钮没有竖排");
+  if (r2.buttonMode !== "horizontal-tb" || r2.buttonWordMode !== "vertical-lr") throw new Error("搜索按钮的蒙古文没有竖排");
   await shoot(page, "r02-搜索结果页紧凑布局.png");
 
   /* --- 3. 关掉页面显示蒙古文：占位文字与正文都应还原 --- */

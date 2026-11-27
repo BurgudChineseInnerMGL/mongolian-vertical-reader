@@ -10,7 +10,7 @@
         <img src="icons/icon32.png" alt="" width="22" height="22" />
         <span>竖排阅读</span>
       </div>
-      <span class="ver">v4.7.3</span>
+      <span class="ver">v4.7.4</span>
     </header>
 
     <div id="unsupported" class="notice" hidden>
@@ -118,8 +118,15 @@
           </button>
         </div>
         <p class="hint">
-          卡片、导航这类短文字很多的页面只替换文字，不改盒子尺寸，卡片网格不会被撑散；长文章仍按整段竖排。关掉可恢复所有文字都竖起来的效果。
+          卡片、导航这类短文字很多的页面只替换文字，不改盒子尺寸；每个蒙古文词竖成一列、词与词横向排列，只在空格处换行。长文章仍按整段竖排。
         </p>
+        <div class="label">蒙文列高 <i class="tag">UI 自适应</i></div>
+        <div class="chips three" id="mnSizes">
+          <button class="chip" data-size="small"><b>紧凑</b><i>少占高度</i></button>
+          <button class="chip" data-size="normal"><b>标准</b><i>推荐</i></button>
+          <button class="chip" data-size="large"><b>宽松</b><i>字更大</i></button>
+        </div>
+        <p class="hint">按词长自动缩放字号并适度撑高文字区；页面图片、封面和懒加载元素不受影响。</p>
       </div>
 
       <div class="section api keep-on">

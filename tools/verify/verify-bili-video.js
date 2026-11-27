@@ -104,6 +104,7 @@ async function shoot(p, name) {
       return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
     };
     const marked = [...document.querySelectorAll(".vt-inline.vt-compact")];
+    const words = [...document.querySelectorAll(".vt-mn-word")];
     const dm = [...document.querySelectorAll(".danmaku-item")];
     const title = document.querySelector(".video-info h1");
     const links = [...document.querySelectorAll(".bili-header a")];
@@ -114,9 +115,11 @@ async function shoot(p, name) {
       player: getRect(".bpx-player"),
       compact: marked.length,
       verticalInline: document.querySelectorAll(".vt-inline:not(.vt-compact)").length,
-      boxed: marked.filter(e => e.style.getPropertyValue("--vt-w") && e.style.getPropertyValue("--vt-h")).length,
-      writingMode: marked[0] ? getComputedStyle(marked[0]).writingMode : "",
-      leadingNbsp: marked.filter(e => e.textContent.startsWith("\u202f")).length,
+      boxed: marked.filter(e => e.style.getPropertyValue("--vt-w") && !e.style.getPropertyValue("--vt-h")).length,
+      blockMode: marked[0] ? getComputedStyle(marked[0]).writingMode : "",
+      wordMode: words[0] ? getComputedStyle(words[0]).writingMode : "",
+      words: words.length,
+      leadingNbsp: words.filter(e => e.textContent.startsWith("\u202f")).length,
       sample: marked.slice(0, 3).map(e => e.textContent),
       titleMn: !!(title && title.dataset.vtMnDone === "1" && !title.textContent.includes("致敬")),
       navMn: !!(nav && nav.dataset.vtMnDone === "1" && !nav.textContent.includes("首页")),
@@ -129,10 +132,13 @@ async function shoot(p, name) {
 
   if (r1.compact < 15) throw new Error("紧凑模式没有覆盖标题和推荐卡片文字");
   if (r1.verticalInline !== 0) throw new Error("有文字块脱离了紧凑模式");
-  if (r1.writingMode !== "vertical-lr") throw new Error("紧凑块没有竖排（应为 vertical-lr）");
-  if (r1.boxed !== r1.compact) throw new Error("紧凑块没有锁回原盒子尺寸");
-  if (r1.leadingNbsp !== r1.compact) throw new Error("蒙古文前面缺少窄空格 U+202F");
-  if (Math.abs(r1.h - before.h) / before.h > 0.12) throw new Error("播放页高度被撑高超过 12%");
+  if (r1.blockMode !== "horizontal-tb") throw new Error("原网页元素被改成竖排，播放器外壳会受影响");
+  if (r1.wordMode !== "vertical-lr") throw new Error("蒙古文词没有竖排");
+  if (r1.boxed !== r1.compact) throw new Error("紧凑块没有保留原宽度或仍锁死高度");
+  if (r1.words > 0 && r1.leadingNbsp !== r1.words) throw new Error("蒙古文词前面缺少窄空格 U+202F");
+  // 推荐标题换成竖排词列后会适度长高（用户明确要求「适当调整 UI 大小」保证蒙文完整），
+  // 真正要守住的是播放器本身的位置/尺寸，下面单独断言；整体页面高度只设一个宽松上限。
+  if (Math.abs(r1.h - before.h) / before.h > 1.5) throw new Error("播放页被异常撑高");
   if (Math.abs(r1.player.y - before.player.y) > 2 || Math.abs(r1.player.h - before.player.h) > 2) {
     throw new Error("播放器位置或高度被改变");
   }

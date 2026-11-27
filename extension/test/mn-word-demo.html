@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>蒙古文词级竖列 · 原元素加载测试</title>
+<style>
+  body { margin: 0; font: 14px/1.5 "Microsoft YaHei", sans-serif; background: #fff; color: #18191c; }
+  header { position: sticky; top: 0; z-index: 5; height: 62px; display: flex; align-items: center; gap: 26px; padding: 0 30px; background: #fff; border-bottom: 1px solid #e9edf3; }
+  header a { color: #18191c; text-decoration: none; font-size: 14px; }
+  .logo { font-size: 24px; font-weight: 700; color: #fb7299; }
+  .searchbar { display: flex; gap: 8px; align-items: center; padding: 16px 30px; }
+  .searchbar input { width: 320px; height: 34px; padding: 0 10px; border: 1px solid #d7dce3; border-radius: 6px; }
+  .searchbar button { height: 34px; padding: 0 18px; border: 0; border-radius: 6px; background: #4e8ef7; color: #fff; }
+  .channels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; margin: 0 30px 24px; }
+  .channel { height: 68px; border-radius: 8px; background: #f4f6f8; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .videos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 16px; padding: 0 30px 40px; }
+  /* 模拟真实站点：卡片用 content-visibility 做懒渲染，封面是真实 <img> */
+  .video { content-visibility: auto; contain-intrinsic-size: 230px; background: #fff; }
+  .cover { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 6px; background: #d9dde3; object-fit: cover; }
+  .title { margin-top: 8px; font-size: 14px; line-height: 1.4; max-height: 40px; overflow: hidden; }
+  .title em { color: #f25d8e; font-style: normal; }
+  .meta { margin-top: 4px; font-size: 12px; color: #9499a0; }
+  aside { position: fixed; right: 12px; top: 45%; display: flex; flex-direction: column; gap: 12px; }
+  aside button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #e6e9ee; background: #fff; }
+</style>
+</head>
+<body data-vt-compact="1">
+<header>
+  <a class="logo">bilibili</a>
+  <a>首页</a><a>番剧</a><a>直播</a><a>游戏中心</a><a>会员购</a><a>漫画</a><a>赛事</a>
+</header>
+<div class="searchbar">
+  <input id="kw" placeholder="搜索你感兴趣的内容" />
+  <button>搜索</button>
+</div>
+<div class="channels">
+  <div class="channel">动画</div><div class="channel">番剧</div><div class="channel">国创</div><div class="channel">音乐</div>
+  <div class="channel">舞蹈</div><div class="channel">游戏</div><div class="channel">知识</div><div class="channel">科技</div>
+</div>
+<div class="videos" id="videos">
+  <div class="video"><img class="cover" loading="lazy" alt="封面1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23c8d8e8'/%3E%3C/svg%3E"><div class="title">用一个视频讲清楚<em>蒙古文</em>竖排</div><div class="meta">知识 · 1.2万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23e8d8c8'/%3E%3C/svg%3E"><div class="title">冬季森林里的那一刻</div><div class="meta">自然 · 3.4万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面3" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23d8e8c8'/%3E%3C/svg%3E"><div class="title">我终于把它修好了</div><div class="meta">科技 · 8.1万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面4" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23e0cfe8'/%3E%3C/svg%3E"><div class="title">今天也要好好吃饭</div><div class="meta">生活 · 2.6万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面5" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23c8e8e0'/%3E%3C/svg%3E"><div class="title">新手入门的第一课</div><div class="meta">知识 · 5.5万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面6" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23e8e0c8'/%3E%3C/svg%3E"><div class="title">这首歌太好听了</div><div class="meta">音乐 · 9.9万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面7" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23d0c8e8'/%3E%3C/svg%3E"><div class="title">三十秒看完精彩集锦</div><div class="meta">赛事 · 4.2万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面8" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23c8d0e8'/%3E%3C/svg%3E"><div class="title">街舞现场完整版</div><div class="meta">舞蹈 · 1.8万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面9" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23e8c8d0'/%3E%3C/svg%3E"><div class="title">聊一聊最近的新番</div><div class="meta">动画 · 6.7万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面10" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23d8e8d0'/%3E%3C/svg%3E"><div class="title">国创为什么越来越好看</div><div class="meta">国创 · 7.3万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面11" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23e8d8e0'/%3E%3C/svg%3E"><div class="title">直播回放精选</div><div class="meta">直播 · 3.1万</div></div>
+  <div class="video"><img class="cover" loading="lazy" alt="封面12" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='320' height='180' fill='%23c8e8d8'/%3E%3C/svg%3E"><div class="title">一杯咖啡的时间</div><div class="meta">生活 · 2.2万</div></div>
+</div>
+<aside><button>反馈</button><button>客服</button><button>顶部</button></aside>
+</body>
+</html>
