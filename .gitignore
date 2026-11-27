@@ -8,7 +8,7 @@ __pycache__/
 
 # 本地验证 / 打包产物
 tools/verify/output/
-dist/*.zip
+dist/
 *.log
 
 # 浏览器与系统文件
