@@ -280,6 +280,12 @@ html.vt-mongolian-font .vt-inline {
   word-break: normal !important;
 }
 
+/* 固定导航/浮层在紧凑模式只换文字：不裁切，也不限宽 */
+.vt-inline.vt-compact.vt-compact-fixed {
+  overflow: visible !important;
+  max-width: none !important;
+}
+
 /* 竖排块里的图片不要跟着变形 */
 .vt-inline img {
   max-width: 100% !important;

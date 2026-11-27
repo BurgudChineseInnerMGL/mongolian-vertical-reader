@@ -1,7 +1,7 @@
 # 竖排阅读 · Mongolian Vertical Reader
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)](https://developer.chrome.com/docs/extensions/develop/migrate/whats-new)
-[![Version](https://img.shields.io/badge/version-4.6.0-green.svg)](extension/manifest.json)
+[![Version](https://img.shields.io/badge/version-4.7.2-green.svg)](extension/manifest.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 
 一个 Chrome / Edge 扩展：把网页文字**真正竖起来**，并支持把竖排的汉字**直接替换成传统蒙古文**。
@@ -32,6 +32,10 @@
 
 ![百度首页与搜索结果页](docs/screenshots/10-baidu-results-compact.png)
 
+**B 站播放页保留原布局**（播放器、弹幕、控制条保护）：
+
+![B 站播放页保留原布局](docs/screenshots/11-bili-video-compact.png)
+
 ## 核心功能
 
 - **三种竖排方式**
@@ -39,7 +43,7 @@
   - 就地竖排：每个文字块原地竖起来，按父容器剩余空间自动换列（首页、卡片站）
   - 文字列表：整页文字抽成清单，可搜索、复制、定位回原文
 - **页面显示蒙古文**：打开开关，竖排汉字被替换成蒙古文（改真实文本节点，选中/复制也是蒙文），关闭逐字还原；新出现的文字自动跟上
-- **保留原布局**（默认开）：B 站首页、百度首页 / 搜索结果页这类卡片/列表页只替换文字，不改盒子尺寸；搜索框提示与 `<em>` 高亮词也会一起换成蒙古文。长文章仍整段竖排。关掉开关可恢复所有文字竖起来的效果
+- **保留原布局**（默认开）：B 站首页 / 播放页、百度首页 / 搜索结果页这类卡片/列表/播放器外壳页只替换文字，不改盒子尺寸；播放器、弹幕、控制条保持原样，固定导航与搜索框提示、`<em>` 高亮词也会一起换成蒙古文。长文章仍整段竖排。关掉开关可恢复所有文字竖起来的效果
 - **翻译链路**：先查全局词库 → 命中零请求；未命中才调 API → 译文自动 `machine` 入库
 - **一键接入 API**：自动读取浏览器里已登录的凭证、实测接口、保存；登录 Cookie 一写入就自动接入
 - **全局唯一词库**：页面提取、划词、整篇、翻译、导入全部汇入一张表，跨站点复用
@@ -54,7 +58,7 @@
 
 ### 方式一：加载已打包的 zip
 
-到 [Releases](../../releases) 下载 `vertical-text-4.6.0.zip`，解压后按下面步骤加载。
+到 [Releases](../../releases) 下载 `vertical-text-4.7.2.zip`，解压后按下面步骤加载。
 
 ### 方式二：从源码加载
 
@@ -69,7 +73,7 @@ cd mongolian-vertical-reader/extension
 4. 固定到工具栏，点图标打开设置面板
 5. 打开「本站开启竖排阅读」；想直接看蒙古文，再打开「页面显示蒙古文」
 
-仓库里的 `extension/test/` 有百度首页复刻、百度搜索复刻、文章、动态内容、UI 卡片、视频页、B 站首页卡片复刻七个本地测试页，可直接用浏览器打开验证。
+仓库里的 `extension/test/` 有百度首页复刻、百度搜索复刻、文章、动态内容、UI 卡片、视频页、B 站首页卡片复刻、B 站播放页复刻八个本地测试页，可直接用浏览器打开验证。
 
 ## 翻译 API 说明
 

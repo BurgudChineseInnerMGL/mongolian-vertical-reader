@@ -1996,9 +1996,10 @@
     "script,style,noscript,svg,canvas,video,iframe,input,textarea,select," +
     "pre,code,[contenteditable=true],.vt-reader,.vt-inline," +
     // 播放器 / 弹幕 / 播放控件：里面全是交互控件和绝对值定位的浮层，
-    // 竖过来只会把整个播放区撑塌，且没有任何阅读收益
-    "[class*=player],[class*=danmaku],[class*=bpx-],[class*=control-bar]," +
-    "[role=toolbar],[aria-role=player]";
+    // 竖过来只会把整个播放区撑塌，且没有任何阅读收益。
+    // B 站的播放器节点同时出现在 class 与 id 上，两边都要拦住。
+    "[class*=player],[id*=player],[class*=danmaku],[id*=danmaku]," +
+    "[class*=bpx-],[class*=control-bar],[role=toolbar],[aria-role=player]";
   const MIN_PER_COL = 4; // 每列最少几个字，太少就成单字柱了
   // 这些标签即使文字被 <em>/<span> 拆开，也应作为一整块处理
   const INLINE_TEXT_TAGS =
@@ -2123,7 +2124,8 @@
     let a = el.parentElement;
     let d = 0;
     while (a && a !== document.body && d < 6) {
-      if (getComputedStyle(a).position === "fixed") return true;
+      const pos = getComputedStyle(a).position;
+      if (pos === "fixed" || pos === "sticky") return true;
       a = a.parentElement;
       d++;
     }
@@ -2137,7 +2139,30 @@
     // 站点首页和搜索结果页先按紧凑处理：这两类页面的结构是卡片/列表，
     // 即使热搜、结果摘要是懒加载的，也不能等它们全部出现才开始判断
     const path = location.pathname || "/";
+    const host = location.hostname || "";
+    // 测试页/特殊页面可显式声明「按紧凑布局处理」
+    if (document.body && document.body.dataset && document.body.dataset.vtCompact === "1") {
+      return true;
+    }
     if (path === "/" || path === "/index.html") return true;
+
+    // B 站播放页、番剧/直播页同样是 App 外壳 + 卡片推荐，不是文章：
+    // 标题和推荐列表一竖起来就会把播放器往下顶，必须保留原布局。
+    // 专栏 /read/ 不在这里，仍然走阅读浮层竖排。
+    if (/(^|\.)bilibili\.com$/.test(host)) {
+      if (
+        /^\/video\//.test(path) ||
+        /^\/bangumi\//.test(path) ||
+        /^\/live\//.test(path) ||
+        /^\/search/.test(path) ||
+        /^\/feed\//.test(path) ||
+        /^\/dynamic\//.test(path) ||
+        /^\/space\//.test(path)
+      ) {
+        return true;
+      }
+    }
+
     const params = new URLSearchParams(location.search || "");
     for (const key of ["wd", "q", "query", "keyword", "k", "search", "s"]) {
       const v = params.get(key);
@@ -2161,8 +2186,8 @@
   function markOne(el) {
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return false;
-    if (cs.position === "fixed" || cs.position === "sticky") return false;
-    if (inFixedLayer(el)) return false;
+    const fixedLayer =
+      cs.position === "fixed" || cs.position === "sticky" || inFixedLayer(el);
     if (inMediaBox(el)) return false;
 
     // 直接文本要占主导，避免把外层容器当成文字块重复处理；
@@ -2182,10 +2207,15 @@
     if (compactActive) {
       // 紧凑模式：不写 --vt-w/--vt-h，也不碰祖先容器尺寸，CSS 只把文字横排显示，
       // 原网页的卡片网格和页面高度因此完全不变。
+      // 固定导航/浮层在紧凑模式下也只换文字，不竖排；播放器仍由 inMediaBox 拦住。
       el.classList.add("vt-inline", "vt-compact");
+      if (fixedLayer) el.classList.add("vt-compact-fixed");
       inlineMarks.push(el);
       return true;
     }
+
+    // 普通就地竖排：固定导航、弹窗、播放器控件保持横排，避免互相压字
+    if (fixedLayer) return false;
 
     const font = parseFloat(cs.fontSize) || 16;
 
@@ -2280,7 +2310,13 @@
 
   function clearInline() {
     inlineMarks.forEach((el) => {
-      el.classList.remove("vt-inline", "vt-inline-wide", "vt-inline-block", "vt-compact");
+      el.classList.remove(
+        "vt-inline",
+        "vt-inline-wide",
+        "vt-inline-block",
+        "vt-compact",
+        "vt-compact-fixed"
+      );
       el.style.removeProperty("--vt-w");
       el.style.removeProperty("--vt-h");
       el.style.removeProperty("--vt-lh");
@@ -2586,7 +2622,13 @@
   }
 
   function unmarkOne(el) {
-    el.classList.remove("vt-inline", "vt-inline-wide", "vt-inline-block");
+    el.classList.remove(
+      "vt-inline",
+      "vt-inline-wide",
+      "vt-inline-block",
+      "vt-compact",
+      "vt-compact-fixed"
+    );
     el.style.removeProperty("--vt-w");
     el.style.removeProperty("--vt-h");
     el.style.removeProperty("--vt-lh");

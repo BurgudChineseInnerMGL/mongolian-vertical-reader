@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>B 站播放页复刻 · 播放器保护与紧凑布局测试</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Microsoft YaHei", sans-serif; color: #18191c; background: #f6f7f8; }
+  .bili-header {
+    position: sticky; top: 0; z-index: 20; height: 64px;
+    display: flex; align-items: center; gap: 26px; padding: 0 28px;
+    background: #fff; border-bottom: 1px solid #e3e5e7;
+  }
+  .bili-header a { color: #18191c; text-decoration: none; white-space: nowrap; }
+  .bili-header .logo { color: #fb7299; font-size: 24px; font-weight: 700; }
+  .search input { width: 320px; height: 34px; padding: 0 12px; border: 1px solid #dcdfe6; border-radius: 8px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 18px; padding: 18px 28px; max-width: 1500px; margin: 0 auto; }
+  .video-info { background: #fff; padding: 16px 18px 12px; border-radius: 6px; margin-bottom: 12px; }
+  .video-info h1 { margin: 0 0 8px; font-size: 19px; line-height: 1.4; }
+  .video-meta { color: #9499a0; font-size: 12px; display: flex; gap: 18px; }
+  .bpx-player {
+    position: relative; width: 100%; aspect-ratio: 16/9; background: #111;
+    border-radius: 6px; overflow: hidden;
+  }
+  .bpx-player-video { width: 100%; height: 100%; background: radial-gradient(circle at 40% 40%, #4b5563, #111 70%); }
+  .bpx-player-dm-wrap { position: absolute; inset: 10% 0 auto 0; pointer-events: none; }
+  .bpx-player-dm-wrap span {
+    display: block; color: #fff; font-size: 20px; font-weight: 700;
+    text-shadow: 0 1px 3px #000; margin: 8px 22px;
+  }
+  .bpx-player-ctrl-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 46px;
+    display: flex; align-items: center; gap: 18px; padding: 0 18px;
+    background: linear-gradient(transparent, rgba(0,0,0,.65)); color: #fff;
+  }
+  .actions { display: flex; gap: 24px; padding: 12px 4px; color: #61666d; }
+  .desc { background: #fff; border-radius: 6px; padding: 14px 18px; color: #18191c; }
+  .side { display: flex; flex-direction: column; gap: 10px; }
+  .side-card { display: flex; gap: 10px; background: #fff; border-radius: 6px; padding: 8px; }
+  .side-cover { width: 132px; height: 76px; flex: none; border-radius: 4px; background: linear-gradient(135deg, #e0e7ff, #fbcfe8); }
+  .side-text { min-width: 0; }
+  .side-title { font-size: 13px; line-height: 1.4; max-height: 38px; overflow: hidden; }
+  .side-meta { color: #9499a0; font-size: 12px; margin-top: 4px; }
+  .promo { background: #fff; border-radius: 6px; padding: 14px; }
+  .promo strong { display: block; margin-bottom: 8px; }
+</style>
+</head>
+<body data-vt-compact="1">
+<header class="bili-header">
+  <a class="logo">bilibili</a>
+  <a>首页</a><a>番剧</a><a>直播</a><a>游戏中心</a><a>会员购</a><a>漫画</a><a>赛事</a>
+  <span class="search"><input placeholder="搜索你感兴趣的视频" /></span>
+</header>
+
+<div class="layout">
+  <main>
+    <section class="video-info">
+      <h1>致敬那些在森林里默默守护的人，故事比画面更动人</h1>
+      <div class="video-meta"><span>1.2万播放</span><span>3421弹幕</span><span>2026-11-27 发布</span></div>
+    </section>
+
+    <div class="bpx-player" id="bili-video-player">
+      <div class="bpx-player-video"></div>
+      <div class="bpx-player-dm-wrap">
+        <span class="danmaku-item">致敬守护者</span>
+        <span class="danmaku-item">波兰惊险时刻</span>
+        <span class="danmaku-item">感谢你们的服务与牺牲</span>
+      </div>
+      <div class="bpx-player-ctrl-bar"><span>暂停</span><span>音量</span><span>倍速</span><span>设置</span><span>全屏</span></div>
+    </div>
+
+    <div class="actions"><span>点赞 11万</span><span>投币 3.4万</span><span>收藏 5.6万</span><span>分享 1.2万</span></div>
+    <div class="desc">这是一个用于验证播放器保护的本地复刻页面。播放器、弹幕与控制条里的文字必须保持原样，标题和推荐卡片可以换成蒙古文但布局不能变。</div>
+  </main>
+
+  <aside class="side">
+    <div class="promo"><strong>Token Plan 限时优惠</strong><span>最大额度，立即查看活动详情</span></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">开屏暴击，新剧情看得太过瘾了</div><div class="side-meta">UP主 · 1.3万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">致敬每一位在岗的普通人</div><div class="side-meta">纪录 · 9.8万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">森林火灾救援现场完整记录</div><div class="side-meta">新闻 · 4.7万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">情绪稳定的搭档有多重要</div><div class="side-meta">日常 · 2.1万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">三十秒看完本周热点</div><div class="side-meta">资讯 · 6.3万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">传统蒙古文竖排入门</div><div class="side-meta">知识 · 3.9万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">深夜食堂里的暖心故事</div><div class="side-meta">生活 · 5.2万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">电脑配置怎么选才不踩坑</div><div class="side-meta">科技 · 8.8万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">秋日旅行记录与拍摄技巧</div><div class="side-meta">摄影 · 2.7万播放</div></div></div>
+    <div class="side-card"><div class="side-cover"></div><div class="side-text"><div class="side-title">用一分钟讲清楚字向和列向</div><div class="side-meta">排版 · 1.5万播放</div></div></div>
+  </aside>
+</div>
+</body>
+</html>
