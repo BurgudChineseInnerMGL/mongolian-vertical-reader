@@ -10,7 +10,7 @@
         <img src="icons/icon32.png" alt="" width="22" height="22" />
         <span>竖排阅读</span>
       </div>
-      <span class="ver">v4.9.0</span>
+      <span class="ver">v4.10.0</span>
     </header>
 
     <div id="unsupported" class="notice" hidden>
@@ -83,7 +83,7 @@
       </div>
 
       <p class="hint">
-        「自动」优先用阅读浮层（排版最好）；首页、列表页没有长正文时，自动改成把页面上的文字块原地竖起来。
+        「自动」优先用阅读浮层（排版最好）；首页、列表页没有长正文时，自动改成把页面上的文字块原地竖起来。默认开启「原位显示」，只把竖排文字覆盖在原文字位置，页面不会跳动。
       </p>
 
       <div class="section">
@@ -116,6 +116,18 @@
         </div>
         <p class="hint">
           默认关：蒙古文保持竖排（传统写法）。打开后，页面替换、阅读浮层、词库预览、划词结果里的蒙古文改为横向显示；中文竖排和网页布局不受影响。
+        </p>
+      </div>
+
+      <div class="section keep-on">
+        <div class="row between">
+          <span class="label">原位显示 <i class="tag">推荐 · 不改布局</i></span>
+          <button id="inPlaceToggle" class="switch" role="switch" aria-checked="true">
+            <span class="knob"></span>
+          </button>
+        </div>
+        <p class="hint">
+          打开后，竖排文字只显示在原来文字的位置（用覆盖层），网页盒子、高度和滚动位置一概不动，页面不会再往上跳。关掉则回到原来的就地竖排。
         </p>
       </div>
 

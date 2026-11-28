@@ -348,6 +348,73 @@ html.vt-mongolian-font .vt-inline {
   height: auto !important;
 }
 
+/* ------------------- 原位显示：原网页布局零改动 -------------------
+   原元素、祖先、宽高、overflow 全都不碰。只把原文包成透明占位，
+   再把竖排文字绝对定位到 <html> 下的独立容器里，落在原文字起点。
+   页面高度、滚动位置、懒加载和卡片网格因此完全不受影响。 */
+.vt-inplace-root {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+
+.vt-src-hidden {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  background: transparent !important;
+  text-shadow: none !important;
+}
+
+.vt-inplace-layer {
+  position: absolute !important;
+  top: var(--vt-layer-y, 0) !important;
+  left: var(--vt-layer-x, 0) !important;
+  z-index: 2147480000 !important;
+  display: inline-block !important;
+  writing-mode: var(--vt-writing-mode, vertical-rl) !important;
+  text-orientation: var(--vt-text-orientation, mixed) !important;
+  width: var(--vt-layer-w, max-content) !important;
+  max-width: var(--vt-layer-w, none) !important;
+  height: var(--vt-layer-h, auto) !important;
+  max-height: 76vh !important;
+  line-height: var(--vt-layer-lh, normal) !important;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-style: inherit;
+  color: inherit;
+  letter-spacing: 0 !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  overflow-wrap: normal !important;
+  overflow: visible !important;
+  background: transparent !important;
+  pointer-events: none !important;
+}
+
+.vt-inplace-layer.vt-mn-text {
+  writing-mode: vertical-lr !important;
+  font-family: "Mongolian Baiti", "Noto Sans Mongolian", "Menk Garqag",
+    "MongolianWhite", "MongolianUniversalWhite", serif !important;
+  word-break: keep-all !important;
+}
+
+/* 蒙文横向显示开关打开时，覆盖层也跟着放平 */
+html.vt-mn-h .vt-inplace-layer {
+  writing-mode: horizontal-tb !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
 /* ========================== 三、文字列表 ========================== */
 
 .vt-list {

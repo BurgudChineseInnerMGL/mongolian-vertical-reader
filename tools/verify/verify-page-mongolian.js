@@ -70,7 +70,7 @@ async function shoot(p, name) {
   const t0 = Date.now();
   await ext.evaluate(({ mockUrl, mn, mn2, t0 }) => {
     chrome.storage.local.set({
-      "vt:site:localhost": { enabled: false, mode: "inline", direction: "cjk-mixed", showMn: false, scale: 1, lineHeight: 2, serif: true },
+      "vt:site:localhost": { enabled: false, mode: "inline", direction: "cjk-mixed", inPlace: false, showMn: false, scale: 1, lineHeight: 2, serif: true },
       "vt:glossary": { version: 1, updatedAt: t0, entries: [
         { id: "a", zh: "弹幕列表", mn, source: "machine", updatedAt: t0 },
         { id: "b", zh: "正片", mn: mn2, source: "machine", updatedAt: t0 },
@@ -145,7 +145,7 @@ async function shoot(p, name) {
   }, { state: s });
   await page.goto(`http://localhost:${PAGE_PORT}/test/article-demo.html`, { waitUntil: "load" });
   await sleep(700);
-  await edit({ enabled: true, mode: "auto", direction: "mongolian", showMn: true, scale: 1, lineHeight: 2, serif: true });
+  await edit({ enabled: true, mode: "auto", direction: "mongolian", inPlace: false, showMn: true, scale: 1, lineHeight: 2, serif: true });
   await sleep(3200);
   log("   方向变量:", JSON.stringify(await page.evaluate(() => ({
     wm: getComputedStyle(document.querySelector(".vt-reader-body")).writingMode,
@@ -167,7 +167,7 @@ async function shoot(p, name) {
   await shoot(page, "r03-阅读浮层自动蒙文.png");
 
   /* --- 5. 文字列表：自动显示译文 --- */
-  await edit({ enabled: true, mode: "list", direction: "mongolian", showMn: true, scale: 1, lineHeight: 2, serif: true });
+  await edit({ enabled: true, mode: "list", direction: "mongolian", inPlace: false, showMn: true, scale: 1, lineHeight: 2, serif: true });
   await sleep(1400);
   log("5) 文字列表:", JSON.stringify(await page.evaluate(() => ({
     list: !!document.querySelector(".vt-list"),

@@ -66,7 +66,7 @@ async function shoot(p, name) {
   const t0 = Date.now();
   await ext.evaluate(async ({ mockUrl, mn, t0 }) => {
     await chrome.storage.local.set({
-      "vt:site:localhost": { enabled: true, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true },
+      "vt:site:localhost": { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true },
       "vt:glossary": { version: 1, updatedAt: t0, entries: [] },
       "vt:nmg.api": { token: "", endpoint: mockUrl, source: "cookie", at: t0, verified: false, verifyMsg: "", loginTabAt: 0 },
     });
@@ -150,7 +150,7 @@ async function shoot(p, name) {
   }, { state: s });
   await page.goto(`http://localhost:${PAGE_PORT}/test/article-demo.html`, { waitUntil: "load" });
   await sleep(600);
-  await edit({ enabled: true, mode: "auto", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
+  await edit({ enabled: true, mode: "auto", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
   await sleep(3200);
   const r3 = await page.evaluate(() => {
     const body = document.querySelector(".vt-reader-body");

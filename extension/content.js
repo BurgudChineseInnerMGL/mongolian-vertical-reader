@@ -18,6 +18,7 @@
     showMn: false, // 页面显示蒙古文：把竖起来的汉字直接换成蒙古文
     mnHorizontal: false, // 蒙古文横向显示（新增开关，默认关=仍竖排；开启只改蒙文显示方向，不动中文竖排）
     keepLayout: true, // 首页/列表这类卡片页保留原布局，只替换文字
+    inPlace: true, // 原位显示：竖排文字用绝对定位覆盖在源文字位置，原元素盒子/祖先/滚动位置一律不动
     mnSize: "normal", // 蒙文列高：small | normal | large（适度调整 UI 大小）
     scale: 1,
     lineHeight: 2,
@@ -2266,7 +2267,7 @@
   const INLINE_SKIP =
     "script,style,noscript,svg,canvas,video,iframe,input,textarea,select," +
     "pre,code,[contenteditable=true],.vt-reader,.vt-inline," +
-    ".vt-mn-words,.vt-mn-word," +
+    ".vt-mn-words,.vt-mn-word,.vt-inplace-layer,.vt-src-hidden," +
     // 播放器 / 弹幕 / 播放控件：里面全是交互控件和绝对值定位的浮层，
     // 竖过来只会把整个播放区撑塌，且没有任何阅读收益。
     // B 站的播放器节点同时出现在 class 与 id 上，两边都要拦住。
@@ -2467,6 +2468,97 @@
     return total >= 16 && shortBlocks >= 12 && shortBlocks / total >= 0.8;
   }
 
+  /* ---------- 原位显示：源文字位置不动，只用覆盖层显示竖排文字 ----------
+     普通就地竖排会改元素的宽高、祖先的高度/overflow，页面因此重排，
+     浏览器滚动锚定会把视口「提」上去。这里换一条路：原元素一个样式都不碰，
+     只把原文本节点包进透明 span 保留占位，再把竖排文字绝对定位到原文字起点。
+     覆盖层挂在 <html> 下的独立容器里，既不参与文档流，也不会被页面 MutationObserver 扫到。 */
+  function vtLayerRoot() {
+    let root = document.getElementById("vt-inplace-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "vt-inplace-root";
+      root.className = "vt-inplace-root";
+      (document.documentElement || document.body).appendChild(root);
+    }
+    return root;
+  }
+
+  function markInPlace(el, cs, rect) {
+    // 动态刷新可能把同一元素再次送进来，重复包裹会留下显示原文的旧覆盖层
+    if (el.__vtInPlace) return false;
+    const nodes = directTextNodes(el);
+    if (!nodes.length) return false;
+    const src = nodes.map((n) => n.nodeValue).join("").replace(/\s+/g, " ").trim();
+    if (src.length < 2) return false;
+
+    // 第一段文字的首字符位置 = 竖排起点，视觉上就从原来的字开始往下排
+    const range = document.createRange();
+    let anchor = null;
+    for (const n of nodes) {
+      try {
+        range.selectNodeContents(n);
+        const rects = range.getClientRects();
+        for (const r of rects) {
+          if (r.width > 0 || r.height > 0) { anchor = r; break; }
+        }
+      } catch (e) {}
+      if (anchor) break;
+    }
+    if (!anchor) anchor = rect;
+
+    const font = parseFloat(cs.fontSize) || 16;
+    const lhParsed = parseFloat(cs.lineHeight);
+    const lh = Number.isFinite(lhParsed) && lhParsed >= font ? lhParsed : font * 1.35;
+    const cap = Math.min(window.innerHeight * 0.74, 720);
+    const blockish =
+      cs.display === "block" || cs.display === "list-item" ||
+      cs.display === "flex" || cs.display === "grid" || cs.display === "table-cell";
+    // 块级长文本：列高取原文字块的高度，宽度取原行剩下的宽度。
+    // 竖排后整片文字正好落在原来那一行里，段与段不会互相压字。
+    // 导航、标签这类短文字则允许一列排完，贴在原来的起点上。
+    const inLineBox = blockish && rect.width >= 180 && rect.height >= font;
+    const colH = inLineBox
+      ? Math.max(Math.ceil(font * 1.4), Math.ceil(rect.height))
+      : Math.min(
+          Math.max(Math.ceil(font * 1.4), Math.ceil(src.length * lh * 0.8)),
+          cap
+        );
+    const availW = Math.max(font * 2, Math.round(rect.right - anchor.left - 2));
+
+    const layer = document.createElement("span");
+    layer.className = "vt-inplace-layer";
+    layer.textContent = src;
+    // 覆盖层挂在 html 下，不会自动继承原元素的字体，显式复制一份
+    layer.style.fontFamily = cs.fontFamily;
+    layer.style.fontSize = cs.fontSize;
+    layer.style.fontWeight = cs.fontWeight;
+    layer.style.fontStyle = cs.fontStyle;
+    layer.style.color = cs.color;
+    layer.style.setProperty("--vt-layer-x", Math.round(anchor.left + window.scrollX) + "px");
+    layer.style.setProperty("--vt-layer-y", Math.round(anchor.top + window.scrollY) + "px");
+    layer.style.setProperty("--vt-layer-h", Math.round(colH) + "px");
+    layer.style.setProperty("--vt-layer-lh", lh.toFixed(1) + "px");
+    if (inLineBox) layer.style.setProperty("--vt-layer-w", availW + "px");
+
+    const wrapped = [];
+    pauseObserver(() => {
+      for (const n of nodes) {
+        if (!n.parentNode) continue;
+        const s = document.createElement("span");
+        s.className = "vt-src-hidden";
+        n.parentNode.insertBefore(s, n);
+        s.appendChild(n);
+        wrapped.push(s);
+      }
+      vtLayerRoot().appendChild(layer);
+    });
+
+    el.__vtInPlace = { layer, wrapped, nodes, src, colH, lh, inLineBox, baseH: colH };
+    inlineMarks.push(el);
+    return true;
+  }
+
   function markOne(el) {
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return false;
@@ -2497,6 +2589,9 @@
 
     const rect = el.getBoundingClientRect();
     if (rect.width < 8 || rect.height < 8) return false;
+
+    // 原位显示优先级最高：一根手指都不碰原网页的盒子和祖先，杜绝页面跳动
+    if (state.inPlace) return markInPlace(el, cs, rect);
 
     if (compactActive) {
       // 紧凑模式：原网页元素保持自己的横排流，只锁回原宽度。
@@ -2612,21 +2707,13 @@
   }
 
   function clearInline() {
-    inlineMarks.forEach((el) => {
-      el.classList.remove(
-        "vt-inline",
-        "vt-inline-wide",
-        "vt-inline-block",
-        "vt-compact",
-        "vt-compact-fixed"
-      );
-      el.style.removeProperty("--vt-w");
-      el.style.removeProperty("--vt-h");
-      el.style.removeProperty("--vt-lh");
-      el.style.removeProperty("--vt-compact-min-h");
-    });
+    inlineMarks.slice().forEach(unmarkOne);
     inlineMarks = [];
-
+    // 兜底：宿主被框架删掉、或标记在异步替换中丢失时，也要收干净
+    document.querySelectorAll(".vt-inplace-layer").forEach((l) => l.remove());
+    document.querySelectorAll(".vt-src-hidden").forEach((s) => {
+      if (s.parentNode) s.replaceWith(...Array.from(s.childNodes));
+    });
     restoreAdapted();
 
     pendingRoots.clear();
@@ -2638,17 +2725,22 @@
   // 因此选中、复制、读屏看到的都是蒙古文。原件存 mnBackups，关掉开关原样还回去。
   // 所有写操作都暂时摘掉 MutationObserver，免得把自己发出的改动当成网页更新再竖一次。
 
+  let observerPause = 0;
   function pauseObserver(fn) {
-    if (!observer || !document.body) return fn();
+    if (!observer || !document.body || observerPause > 0) return fn();
     observer.disconnect();
+    observerPause++;
     try {
       return fn();
     } finally {
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      });
+      observerPause--;
+      if (observerPause === 0) {
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+      }
     }
   }
 
@@ -2734,6 +2826,32 @@
 
   function swapElText(el, nodes, mn) {
     backupMnText(el, nodes);
+
+    // 原位显示：原文字节点继续透明占位，只更新覆盖层里的蒙文
+    if (el.__vtInPlace) {
+      const ip = el.__vtInPlace;
+      const perWord = Math.max.apply(
+        null,
+        mnWords(mn).map((w) => mnGlyphCount(MN_LEAD + w)).concat([1])
+      );
+      const colH = ip.inLineBox
+        ? ip.baseH
+        : Math.min(
+            Math.max(Math.ceil(ip.lh * 2), Math.ceil(perWord * ip.lh * 1.08)),
+            Math.min(window.innerHeight * 0.74, 720)
+          );
+      pauseObserver(() => {
+        ip.layer.textContent = mnShown(mn);
+        ip.layer.classList.add("vt-mn-text");
+        ip.layer.lang = "mn";
+        ip.layer.style.setProperty("--vt-layer-h", Math.round(colH) + "px");
+        ip.colH = colH;
+      });
+      el.classList.add("vt-mn-text");
+      el.dataset.vtMnDone = "1";
+      el.__vtMnShown = normTerm(mn);
+      return;
+    }
 
     if (!compactActive) {
       // 文章/整段竖排：整块仍是竖排文字流，只在空格处换列（CSS 里 keep-all），
@@ -2996,6 +3114,15 @@
     el.style.removeProperty("--vt-h");
     el.style.removeProperty("--vt-lh");
     el.style.removeProperty("--vt-compact-min-h");
+    // 原位显示：拆掉覆盖层，把透明占位还原成原文本节点
+    const ip = el.__vtInPlace;
+    if (ip) {
+      ip.layer.remove();
+      for (const s of ip.wrapped) {
+        if (s.parentNode) s.replaceWith(...Array.from(s.childNodes));
+      }
+      delete el.__vtInPlace;
+    }
     const i = inlineMarks.indexOf(el);
     if (i >= 0) inlineMarks.splice(i, 1);
   }
@@ -3085,11 +3212,15 @@
     closeReader();
     closeList();
     closeDict();
-    // 先还原上一次替换的汉字，再重新竖排；否则会把蒙古文当成原文重复处理
-    restoreMnText();
-    clearInline();
+    // 先还原上一次替换的汉字，再重新竖排；否则会把蒙古文当成原文重复处理。
+    // 这些 DOM 改动是插件自己发出的，必须屏蔽监听器，免得被当成网页更新反复重建。
+    pauseObserver(() => {
+      restoreMnText();
+      clearInline();
+    });
     capCache = new WeakMap();
-    compactActive = state.enabled && state.mode !== "list" && detectCompactPage();
+    compactActive =
+      state.enabled && state.mode !== "list" && !state.inPlace && detectCompactPage();
     compactCheckedAt = Date.now();
 
     if (!state.enabled) {
@@ -3144,7 +3275,17 @@
 
   function apply(next, opts = {}) {
     state = { ...DEFAULTS, ...state, ...next };
+    // 重排前后锁住视口：就算站点自己改了布局，也不能把用户「提」上去
+    const sx = window.scrollX;
+    const sy = window.scrollY;
     paint(opts.toast !== false);
+    const restoreScroll = () => {
+      try {
+        if (window.scrollX !== sx || window.scrollY !== sy) window.scrollTo(sx, sy);
+      } catch (e) {}
+    };
+    restoreScroll();
+    requestAnimationFrame(restoreScroll);
     if (opts.persist !== false) save();
     reportBadge(state.enabled);
     return state;

@@ -14,6 +14,7 @@ const els = {
   serif: $("serif"),
   mnToggle: $("mnToggle"),
   mnHorizontalToggle: $("mnHorizontalToggle"),
+  inPlaceToggle: $("inPlaceToggle"),
   layoutToggle: $("layoutToggle"),
   mnSizes: $("mnSizes"),
   reset: $("reset"),
@@ -46,7 +47,7 @@ const els = {
 
 const MODE_HINTS = {
   auto: "有长正文时用阅读浮层（排版最好）；首页、列表这类没正文的页面自动转成就地竖排。",
-  inline: "把页面上每个文字块原地竖起来，按父容器的剩余空间自动换列：卡片里折成小方块，正文里拉成长列。",
+  inline: "把文字竖排在原来文字的位置：默认用原位覆盖层，网页盒子、高度和滚动位置都不动；关掉「原位显示」才会真正改写文字块的宽高。",
   list: "把整页文字抽成清单：可搜索、可复制、点「定位」跳回原文，还能一键把清单整体转竖排。",
 };
 
@@ -78,6 +79,7 @@ function render() {
 
   els.mnToggle.setAttribute("aria-checked", String(!!state.showMn));
   els.mnHorizontalToggle.setAttribute("aria-checked", String(!!state.mnHorizontal));
+  els.inPlaceToggle.setAttribute("aria-checked", String(state.inPlace !== false));
   els.layoutToggle.setAttribute("aria-checked", String(state.keepLayout !== false));
   els.mnSizes.querySelectorAll(".chip").forEach((c) => {
     c.classList.toggle("active", c.dataset.size === (state.mnSize || "normal"));
@@ -159,6 +161,12 @@ els.layoutToggle.addEventListener("click", () => {
   push(true);
 });
 
+els.inPlaceToggle.addEventListener("click", () => {
+  state.inPlace = els.inPlaceToggle.getAttribute("aria-checked") !== "true";
+  render();
+  push(true);
+});
+
 els.mnSizes.addEventListener("click", (e) => {
   const chip = e.target.closest(".chip");
   if (!chip) return;
@@ -175,6 +183,7 @@ els.reset.addEventListener("click", () => {
     direction: "cjk-mixed",
     showMn: false,
     mnHorizontal: false,
+    inPlace: true,
     keepLayout: true,
     mnSize: "normal",
     scale: 1,

@@ -73,7 +73,7 @@ const pages = http.createServer((q, r) => {
   const t0 = Date.now();
   await ext.evaluate(async ({ mockUrl, t0 }) => {
     await chrome.storage.local.set({
-      "vt:site:localhost": { enabled: false, mode: "inline", direction: "mongolian", showMn: false, keepLayout: true, mnSize: "normal" },
+      "vt:site:localhost": { enabled: false, mode: "inline", direction: "mongolian", inPlace: false, showMn: false, keepLayout: true, mnSize: "normal" },
       "vt:nmg.api": { token: "test-token", endpoint: mockUrl, source: "cookie", at: t0, verified: true, verifyMsg: "", loginTabAt: 0 },
       "vt:glossary": {
         version: 1, updatedAt: t0,
@@ -119,7 +119,7 @@ const pages = http.createServer((q, r) => {
     const tabs = await chrome.tabs.query({});
     await Promise.all(tabs.filter(t => (t.url || "").includes("glossary-flow-demo")).map(t =>
       chrome.tabs.sendMessage(t.id, { type: "VT_SET", state: {
-        enabled: true, mode: "inline", direction: "mongolian", showMn: true,
+        enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true,
         keepLayout: true, mnSize: "normal", mnHorizontal: false,
       }}).catch(() => {})));
   });

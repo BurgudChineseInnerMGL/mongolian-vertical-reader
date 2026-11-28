@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         query: async () => [{ id: 1 }],
         sendMessage: async () => ({
           ok: true, host: "www.bilibili.com",
-          state: { enabled: true, mode: "auto", direction: "mongolian", showMn: true, scale: 1, lineHeight: 2, serif: true },
+          state: { enabled: true, mode: "auto", direction: "mongolian", inPlace: false, showMn: true, scale: 1, lineHeight: 2, serif: true },
         }),
       },
       runtime: {

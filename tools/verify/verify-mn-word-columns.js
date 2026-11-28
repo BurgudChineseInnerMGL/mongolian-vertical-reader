@@ -70,7 +70,7 @@ const setState = (ext, state) => ext.evaluate(async (s) => {
   const t0 = Date.now();
   await ext.evaluate(async ({ mockUrl, t0 }) => {
     await chrome.storage.local.set({
-      "vt:site:localhost": { enabled: false, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true },
+      "vt:site:localhost": { enabled: false, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true },
       "vt:glossary": { version: 1, updatedAt: t0, entries: [] },
       "vt:nmg.api": { token: "", endpoint: mockUrl, source: "cookie", at: t0, verified: false, verifyMsg: "", loginTabAt: 0 },
     });
@@ -122,7 +122,7 @@ const setState = (ext, state) => ext.evaluate(async (s) => {
   if (before.blocks !== 0) throw new Error("开关未开启却已处理文字");
 
   await page.bringToFront();
-  await setState(ext, { enabled: true, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
+  await setState(ext, { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
   await sleep(5200);
   const r1 = await snap();
   log("1) 开启后:", JSON.stringify(r1));
@@ -146,7 +146,7 @@ const setState = (ext, state) => ext.evaluate(async (s) => {
   await shoot(page, "r01-词级竖列与原元素加载.png");
 
   /* 关掉「页面显示蒙古文」：词列容器要摘干净、原文要还回来、封面仍在 */
-  await setState(ext, { enabled: true, mode: "inline", direction: "mongolian", showMn: false, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
+  await setState(ext, { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: false, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
   await sleep(1800);
   const r2 = await page.evaluate(() => ({
     words: document.querySelectorAll(".vt-mn-word").length,
@@ -163,7 +163,7 @@ const setState = (ext, state) => ext.evaluate(async (s) => {
   await shoot(page, "r02-关闭后还原.png");
 
   /* 再开一次，确认不会把蒙文当成中文重复翻译 */
-  await setState(ext, { enabled: true, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
+  await setState(ext, { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true });
   await sleep(4200);
   const r3 = await snap();
   log("3) 再次开启:", JSON.stringify(r3));
@@ -173,7 +173,7 @@ const setState = (ext, state) => ext.evaluate(async (s) => {
   await shoot(page, "r03-二次开启.png");
 
   /* 蒙文列高：小 / 大 两档都要真的改变字号，且仍然不折断、不破坏图片 */
-  const base = { enabled: true, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true };
+  const base = { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true };
   await setState(ext, { ...base, mnSize: "small" });
   await sleep(4200);
   const r4 = await snap();

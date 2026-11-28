@@ -100,7 +100,7 @@ const setState = (ext, state) => ext.evaluate(async (s) => {
     };
   });
 
-  const base = { enabled: true, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true };
+  const base = { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true };
 
   /* 1) 默认（mnHorizontal 关）：全部竖排，和 v4.7.4 行为一致 */
   await page.bringToFront();

@@ -66,7 +66,7 @@ async function shoot(p, name) {
   const t0 = Date.now();
   await ext.evaluate(async ({ mockUrl, t0 }) => {
     await chrome.storage.local.set({
-      "vt:site:localhost": { enabled: true, mode: "inline", direction: "mongolian", showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true },
+      "vt:site:localhost": { enabled: true, mode: "inline", direction: "mongolian", inPlace: false, showMn: true, keepLayout: true, scale: 1, lineHeight: 2, serif: true },
       "vt:glossary": { version: 1, updatedAt: t0, entries: [] },
       "vt:nmg.api": { token: "", endpoint: mockUrl, source: "cookie", at: t0, verified: false, verifyMsg: "", loginTabAt: 0 },
     });
