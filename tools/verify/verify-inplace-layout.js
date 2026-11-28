@@ -119,7 +119,7 @@ const diff = (a, b) => ({
   const snap1 = await page.evaluate(snapshot);
   const r1 = Object.assign(snap1, await page.evaluate(() => {
     const layers = [...document.querySelectorAll(".vt-inplace-layer")];
-    const hosts = [...document.querySelectorAll(".vt-src-hidden")];
+    const hosts = [...document.querySelectorAll("[data-vt-inplace]")];
     const c0 = layers[0] ? getComputedStyle(layers[0]) : null;
     return {
       layers: layers.length,
@@ -181,7 +181,7 @@ const diff = (a, b) => ({
   await sleep(900);
   const r3 = Object.assign(await page.evaluate(snapshot), await page.evaluate(() => ({
     layers: document.querySelectorAll(".vt-inplace-layer").length,
-    dynHidden: document.querySelectorAll("#vt-dyn .vt-src-hidden").length,
+    dynHidden: document.querySelectorAll("#vt-dyn[data-vt-inplace]").length,
   })));
   log("3) 动态新增:", JSON.stringify({ addedLayers: r3.layers - dynLayersBefore, hidden: r3.dynHidden, height: r3.h - dynBefore.h }));
   if (r3.layers <= dynLayersBefore || !r3.dynHidden) throw new Error("动态新增的文字没有被原位覆盖");
@@ -197,7 +197,7 @@ const diff = (a, b) => ({
   await sleep(900);
   const r4b = await page.evaluate((zh) => ({
     layers: document.querySelectorAll(".vt-inplace-layer").length,
-    hidden: document.querySelectorAll(".vt-src-hidden").length,
+    hidden: document.querySelectorAll("[data-vt-inplace]").length,
     h1: document.querySelector("h1") ? document.querySelector("h1").textContent.trim() : "",
     ok: document.querySelector("h1") ? document.querySelector("h1").textContent.trim() === zh : false,
   }), ZH);

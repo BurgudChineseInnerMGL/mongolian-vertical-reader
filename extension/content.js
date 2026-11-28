@@ -2484,8 +2484,21 @@
     return root;
   }
 
+  function ipRestore(el, ip) {
+    if (!ip) return;
+    ip.layer.remove();
+    // 原文只用 inline style 隐藏，不往 DOM 里插节点：React/Vue 的虚拟 DOM
+    // 不会因为多出 span 而 hydration 失败，页面也就不会重渲染把覆盖层冲歪。
+    for (const key of ["color", "-webkit-text-fill-color"]) {
+      const saved = ip.styleBackup[key];
+      if (saved && saved.set) el.style.setProperty(key, saved.value, saved.priority);
+      else el.style.removeProperty(key);
+    }
+    delete el.__vtInPlace;
+  }
+
   function markInPlace(el, cs, rect) {
-    // 动态刷新可能把同一元素再次送进来，重复包裹会留下显示原文的旧覆盖层
+    // 动态刷新可能把同一元素再次送进来，重复处理会留下显示原文的旧覆盖层
     if (el.__vtInPlace) return false;
     const nodes = directTextNodes(el);
     if (!nodes.length) return false;
@@ -2510,24 +2523,32 @@
     const font = parseFloat(cs.fontSize) || 16;
     const lhParsed = parseFloat(cs.lineHeight);
     const lh = Number.isFinite(lhParsed) && lhParsed >= font ? lhParsed : font * 1.35;
-    const cap = Math.min(window.innerHeight * 0.74, 720);
-    const blockish =
-      cs.display === "block" || cs.display === "list-item" ||
-      cs.display === "flex" || cs.display === "grid" || cs.display === "table-cell";
-    // 块级长文本：列高取原文字块的高度，宽度取原行剩下的宽度。
-    // 竖排后整片文字正好落在原来那一行里，段与段不会互相压字。
-    // 导航、标签这类短文字则允许一列排完，贴在原来的起点上。
-    const inLineBox = blockish && rect.width >= 180 && rect.height >= font;
-    const colH = inLineBox
-      ? Math.max(Math.ceil(font * 1.4), Math.ceil(rect.height))
-      : Math.min(
-          Math.max(Math.ceil(font * 1.4), Math.ceil(src.length * lh * 0.8)),
-          cap
-        );
-    const availW = Math.max(font * 2, Math.round(rect.right - anchor.left - 2));
+    const capH = Math.min(window.innerHeight * 0.72, 640);
+    const glyphs = Array.from(src).length;
+
+    // 列高始终受原文字块高度约束：竖排文字落在原来那一行里，块与块不会
+    // 上下压字。只有行内短文字（高度不足两行）才按文字长度排成一列。
+    // 旧版直接把被父容器撑到 1300px 的 rect.width 当覆盖层宽度，文字铺满整页。
+    const oneColH = Math.ceil(glyphs * font * 0.92);
+    const useBoxH = rect.height >= font * 2;
+    const oneColumn = !useBoxH;
+    const colH = useBoxH
+      ? Math.max(Math.ceil(font * 2), Math.min(Math.ceil(rect.height), capH))
+      : Math.min(oneColH, capH);
+
+    // 覆盖层宽度 = 真正需要的列数 × 一列宽度，再用视口剩余宽度和硬上限收口。
+    // 这样每个块都只占自己那一小块地方，自动换列，绝不横穿整个页面。
+    const colW = Math.ceil(font * 1.28);
+    const needCols = Math.max(1, Math.ceil(oneColH / Math.max(1, colH)));
+    const viewAvail = Math.max(0, Math.floor(window.innerWidth - anchor.left - 12));
+    const availW = Math.max(
+      Math.ceil(font * 1.5),
+      Math.min(needCols * colW, viewAvail, 560)
+    );
 
     const layer = document.createElement("span");
     layer.className = "vt-inplace-layer";
+    layer.dataset.vtInplaceOwner = "";
     layer.textContent = src;
     // 覆盖层挂在 html 下，不会自动继承原元素的字体，显式复制一份
     layer.style.fontFamily = cs.fontFamily;
@@ -2537,24 +2558,29 @@
     layer.style.color = cs.color;
     layer.style.setProperty("--vt-layer-x", Math.round(anchor.left + window.scrollX) + "px");
     layer.style.setProperty("--vt-layer-y", Math.round(anchor.top + window.scrollY) + "px");
+    layer.style.setProperty("--vt-layer-w", availW + "px");
     layer.style.setProperty("--vt-layer-h", Math.round(colH) + "px");
     layer.style.setProperty("--vt-layer-lh", lh.toFixed(1) + "px");
-    if (inLineBox) layer.style.setProperty("--vt-layer-w", availW + "px");
 
-    const wrapped = [];
+    const styleBackup = {};
+    for (const key of ["color", "-webkit-text-fill-color"]) {
+      styleBackup[key] = {
+        set: el.style.getPropertyValue(key) !== "",
+        value: el.style.getPropertyValue(key),
+        priority: el.style.getPropertyPriority(key),
+      };
+    }
     pauseObserver(() => {
-      for (const n of nodes) {
-        if (!n.parentNode) continue;
-        const s = document.createElement("span");
-        s.className = "vt-src-hidden";
-        n.parentNode.insertBefore(s, n);
-        s.appendChild(n);
-        wrapped.push(s);
-      }
+      el.style.setProperty("color", "transparent", "important");
+      el.style.setProperty("-webkit-text-fill-color", "transparent", "important");
       vtLayerRoot().appendChild(layer);
     });
 
-    el.__vtInPlace = { layer, wrapped, nodes, src, colH, lh, inLineBox, baseH: colH };
+    el.dataset.vtInplace = "1";
+    el.__vtInPlace = {
+      layer, nodes, src, font, colH, lh, availW, oneColumn,
+      baseH: colH, styleBackup,
+    };
     inlineMarks.push(el);
     return true;
   }
@@ -2710,6 +2736,14 @@
     inlineMarks.slice().forEach(unmarkOne);
     inlineMarks = [];
     // 兜底：宿主被框架删掉、或标记在异步替换中丢失时，也要收干净
+    document.querySelectorAll("[data-vt-inplace]").forEach((el) => {
+      if (el.__vtInPlace) ipRestore(el, el.__vtInPlace);
+      else {
+        el.style.removeProperty("color");
+        el.style.removeProperty("-webkit-text-fill-color");
+      }
+      delete el.dataset.vtInplace;
+    });
     document.querySelectorAll(".vt-inplace-layer").forEach((l) => l.remove());
     document.querySelectorAll(".vt-src-hidden").forEach((s) => {
       if (s.parentNode) s.replaceWith(...Array.from(s.childNodes));
@@ -2834,12 +2868,12 @@
         null,
         mnWords(mn).map((w) => mnGlyphCount(MN_LEAD + w)).concat([1])
       );
-      const colH = ip.inLineBox
-        ? ip.baseH
-        : Math.min(
-            Math.max(Math.ceil(ip.lh * 2), Math.ceil(perWord * ip.lh * 1.08)),
-            Math.min(window.innerHeight * 0.74, 720)
-          );
+      const colH = ip.oneColumn
+        ? Math.min(
+            Math.max(Math.ceil(ip.font * 1.5), Math.ceil(perWord * ip.lh * 1.08)),
+            Math.min(window.innerHeight * 0.72, 640)
+          )
+        : ip.baseH;
       pauseObserver(() => {
         ip.layer.textContent = mnShown(mn);
         ip.layer.classList.add("vt-mn-text");
@@ -3114,15 +3148,9 @@
     el.style.removeProperty("--vt-h");
     el.style.removeProperty("--vt-lh");
     el.style.removeProperty("--vt-compact-min-h");
-    // 原位显示：拆掉覆盖层，把透明占位还原成原文本节点
-    const ip = el.__vtInPlace;
-    if (ip) {
-      ip.layer.remove();
-      for (const s of ip.wrapped) {
-        if (s.parentNode) s.replaceWith(...Array.from(s.childNodes));
-      }
-      delete el.__vtInPlace;
-    }
+    // 原位显示：拆掉覆盖层，还原原文的 inline 颜色
+    ipRestore(el, el.__vtInPlace);
+    delete el.dataset.vtInplace;
     const i = inlineMarks.indexOf(el);
     if (i >= 0) inlineMarks.splice(i, 1);
   }
