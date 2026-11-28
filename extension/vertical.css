@@ -1428,3 +1428,82 @@ html.vt-mongolian-font .vt-inline {
 .vt-list-vertical .vt-list-mn {
   display: none !important;
 }
+
+/* ==========================================================================
+   蒙古文横向显示（新增开关 mnHorizontal，默认关闭）
+   根 class html.vt-mn-h 由 applyRootVars 切换：只改「蒙古文显示点」的书写方向，
+   中文竖排方向、网页原元素布局一律不动。关掉开关后下面整组规则失效，回到竖排。
+   ========================================================================== */
+
+/* 页面替换出来的蒙古文：词列容器已是横排，把每个词也放平 */
+html.vt-mn-h .vt-mn-word {
+  writing-mode: horizontal-tb !important;
+}
+
+/* 紧凑卡片：词放平后不再需要竖排撑高，恢复自然行高 */
+html.vt-mn-h .vt-mn-words {
+  min-height: 0 !important;
+}
+
+/* 就地竖排（非紧凑）下被替换的蒙文块 */
+html.vt-mn-h .vt-inline.vt-mn-text {
+  writing-mode: horizontal-tb !important;
+}
+
+/* 阅读浮层：正文横排，容器改为正常块级流（竖排时是 height:100% + width:max-content） */
+html.vt-mn-h .vt-reader {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html.vt-mn-h .vt-reader-body {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  width: 100% !important;
+  max-width: 900px !important;
+  height: auto !important;
+  min-height: 100% !important;
+  margin: 0 auto !important;
+  padding: 40px 48px 72px !important;
+  overflow-x: hidden !important;
+  overflow-wrap: break-word !important;
+  word-break: keep-all !important;
+}
+html.vt-mn-h .vt-reader-body p,
+html.vt-mn-h .vt-reader-body li,
+html.vt-mn-h .vt-reader-body blockquote,
+html.vt-mn-h .vt-reader-body dd,
+html.vt-mn-h .vt-reader-body figure,
+html.vt-mn-h .vt-reader-body h1,
+html.vt-mn-h .vt-reader-body h2,
+html.vt-mn-h .vt-reader-body h3,
+html.vt-mn-h .vt-reader-body h4,
+html.vt-mn-h .vt-reader-body h5 {
+  writing-mode: horizontal-tb !important;
+}
+
+/* 词库行内预览、划词结果、大预览卡、整库竖排、文字列表译文列 */
+html.vt-mn-h .vt-dict-preview,
+html.vt-mn-h .vt-sel-mn,
+html.vt-mn-h .vt-mnc-text,
+html.vt-mn-h .vt-mn-col-mn,
+html.vt-mn-h .vt-list-mn {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+}
+
+/* 横排后这些固定竖排尺寸的盒子改为自适应，避免文字被挤成一条 */
+html.vt-mn-h .vt-dict-preview,
+html.vt-mn-h .vt-list-mn {
+  width: auto !important;
+  height: auto !important;
+  min-width: 46px !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+}
+html.vt-mn-h .vt-sel-mn {
+  height: auto !important;
+  min-height: 56px !important;
+}
+html.vt-mn-h .vt-mnc-text {
+  padding: 28px 32px !important;
+}

@@ -201,6 +201,12 @@ body {
   color: #8b93a1;
 }
 
+.mn-h-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eef1f5;
+}
+
 .chip.dim,
 .check.dim {
   opacity: 0.45;

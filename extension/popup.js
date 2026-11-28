@@ -13,6 +13,7 @@ const els = {
   lineVal: $("lineVal"),
   serif: $("serif"),
   mnToggle: $("mnToggle"),
+  mnHorizontalToggle: $("mnHorizontalToggle"),
   layoutToggle: $("layoutToggle"),
   mnSizes: $("mnSizes"),
   reset: $("reset"),
@@ -75,6 +76,7 @@ function render() {
   els.modeHint.textContent = MODE_HINTS[state.mode || "auto"] || "";
 
   els.mnToggle.setAttribute("aria-checked", String(!!state.showMn));
+  els.mnHorizontalToggle.setAttribute("aria-checked", String(!!state.mnHorizontal));
   els.layoutToggle.setAttribute("aria-checked", String(state.keepLayout !== false));
   els.mnSizes.querySelectorAll(".chip").forEach((c) => {
     c.classList.toggle("active", c.dataset.size === (state.mnSize || "normal"));
@@ -144,6 +146,12 @@ els.mnToggle.addEventListener("click", () => {
   push(true);
 });
 
+els.mnHorizontalToggle.addEventListener("click", () => {
+  state.mnHorizontal = els.mnHorizontalToggle.getAttribute("aria-checked") !== "true";
+  render();
+  push(true);
+});
+
 els.layoutToggle.addEventListener("click", () => {
   state.keepLayout = els.layoutToggle.getAttribute("aria-checked") !== "true";
   render();
@@ -165,6 +173,7 @@ els.reset.addEventListener("click", () => {
     mode: "auto",
     direction: "cjk-mixed",
     showMn: false,
+    mnHorizontal: false,
     keepLayout: true,
     mnSize: "normal",
     scale: 1,

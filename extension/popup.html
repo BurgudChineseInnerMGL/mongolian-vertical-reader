@@ -10,7 +10,7 @@
         <img src="icons/icon32.png" alt="" width="22" height="22" />
         <span>竖排阅读</span>
       </div>
-      <span class="ver">v4.7.4</span>
+      <span class="ver">v4.8.0</span>
     </header>
 
     <div id="unsupported" class="notice" hidden>
@@ -107,6 +107,15 @@
         </div>
         <p class="hint" id="mnHint">
           打开后，页面上竖起来的汉字会直接换成蒙古文：先查全局词库，没有才调翻译 API 并自动入库；关掉立刻恢复原文。
+        </p>
+        <div class="row between mn-h-row">
+          <span class="label">蒙古文横向显示 <i class="tag">新增</i></span>
+          <button id="mnHorizontalToggle" class="switch" role="switch" aria-checked="false">
+            <span class="knob"></span>
+          </button>
+        </div>
+        <p class="hint">
+          默认关：蒙古文保持竖排（传统写法）。打开后，页面替换、阅读浮层、词库预览、划词结果里的蒙古文改为横向显示；中文竖排和网页布局不受影响。
         </p>
       </div>
 

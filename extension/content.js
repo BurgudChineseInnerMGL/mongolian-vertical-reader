@@ -16,6 +16,7 @@
     mode: "auto", // auto | inline | list
     direction: "cjk-mixed", // cjk-mixed | cjk-upright | mongolian
     showMn: false, // 页面显示蒙古文：把竖起来的汉字直接换成蒙古文
+    mnHorizontal: false, // 蒙古文横向显示（新增开关，默认关=仍竖排；开启只改蒙文显示方向，不动中文竖排）
     keepLayout: true, // 首页/列表这类卡片页保留原布局，只替换文字
     mnSize: "normal", // 蒙文列高：small | normal | large（适度调整 UI 大小）
     scale: 1,
@@ -85,6 +86,9 @@
       "vt-mongolian-font",
       state.showMn || state.direction === "mongolian"
     );
+    // 蒙古文横向显示：只影响蒙文显示点（词列 / 浮层 / 词库预览 / 划词 / 列表译文），
+    // 中文竖排方向不变。默认关闭，保持原有竖排行为。
+    root.classList.toggle("vt-mn-h", !!state.mnHorizontal);
   }
 
   /* =========================== 正文提取 =========================== */
@@ -1680,6 +1684,18 @@
     if (!words.length) {
       frag.appendChild(document.createTextNode(mnShown(mn)));
       return { frag, font: base, height: Math.ceil(base * 2) };
+    }
+    // 横排模式：字号用原字号，不按竖排列高压缩（8px 横着看不清）；
+    // 词仍各自成 span、前面带 U+202F，保证关掉开关能无缝回到竖排。
+    if (state.mnHorizontal) {
+      words.forEach((w, i) => {
+        if (i) frag.appendChild(document.createTextNode(" "));
+        const span = document.createElement("span");
+        span.className = "vt-mn-word";
+        span.textContent = MN_LEAD + w;
+        frag.appendChild(span);
+      });
+      return { frag, font: base, height: Math.ceil(base * 1.4) };
     }
     const maxGlyphs = Math.max.apply(
       null,
