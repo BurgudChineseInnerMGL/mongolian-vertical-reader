@@ -366,13 +366,121 @@ function normKey(t) {
     .toLowerCase();
 }
 
+/* ---------- 统一词库：去重 + 译文冲突裁决（与 content.js 同策略） ----------
+   人工录入 > 文件导入 > 机器翻译 > 页面提取；空译文不覆盖已有译文；
+   同优先级才比较 updatedAt。 */
+const VT_SOURCE_RANK = { manual: 4, user: 4, import: 3, machine: 2, extract: 1 };
+function vtRank(source) {
+  return VT_SOURCE_RANK[String(source || "").toLowerCase()] || 1;
+}
+function vtPrefer(cur, inc) {
+  if (!cur) return inc || null;
+  if (!inc) return cur;
+  const a = String(cur.mn || "").trim();
+  const b = String(inc.mn || "").trim();
+  if (!a && !b) return cur;
+  if (!a) return { ...inc, id: cur.id || inc.id };
+  if (!b) return cur;
+  if (a === b) return cur;
+  const ra = vtRank(cur.source);
+  const rb = vtRank(inc.source);
+  const win = rb > ra || (rb === ra && (inc.updatedAt || 0) > (cur.updatedAt || 0)) ? inc : cur;
+  return {
+    ...win,
+    id: cur.id || win.id,
+    updatedAt: Math.max(cur.updatedAt || 0, inc.updatedAt || 0),
+  };
+}
+function vtNormalize(entries) {
+  const out = [];
+  const byKey = new Map();
+  for (const raw of entries || []) {
+    if (!raw) continue;
+    const k = normKey(raw.zh);
+    if (!k) continue;
+    const at = byKey.get(k);
+    if (at === undefined) {
+      out.push(raw);
+      byKey.set(k, out.length - 1);
+    } else out[at] = vtPrefer(out[at], raw);
+  }
+  return out;
+}
+
+/* ---------- 历史词库并入统一大词库 ---------- */
+const LEGACY_GLOSSARY_KEYS = [
+  "vt:dict", "vt:dictionary", "vt:terms", "vt:words",
+  "vt:localGlossary", "vt:globalGlossary", "vt:mnGlossary",
+  "vt:glossary.local", "vt:glossary.global", "vt:glossary.mn",
+  "vt:dict-local", "vt:dict-global", "vt:dict-mn",
+  "vt:local-dict", "vt:global-dict", "vt:mn-dict",
+];
+function legacyRows(v) {
+  if (!v || typeof v !== "object") return [];
+  const list = Array.isArray(v) ? v : Array.isArray(v.entries) ? v.entries : null;
+  if (list) {
+    return list
+      .filter((e) => e && typeof e === "object")
+      .map((e) => ({
+        zh: String(e.zh ?? e.text ?? e.cn ?? e.原文 ?? e.中文 ?? "").trim(),
+        mn: String(e.mn ?? e.mongolian ?? e.译文 ?? e.蒙文 ?? "").trim(),
+        source: String(e.source || e.from || "import").trim(),
+        updatedAt: Number(e.updatedAt) || Date.now(),
+      }))
+      .filter((e) => /[\u4e00-\u9fff\u1800-\u18af]/.test(e.zh));
+  }
+  const keys = Object.keys(v).filter((k) => typeof v[k] === "string");
+  if (!keys.some((k) => /[\u4e00-\u9fff\u1800-\u18af]/.test(k))) return [];
+  return keys.map((k) => ({ zh: k, mn: v[k], source: "import", updatedAt: Date.now() }));
+}
+function looksLikeGlossary(v, key) {
+  if (!v || typeof v !== "object") return false;
+  if (LEGACY_GLOSSARY_KEYS.indexOf(key) >= 0) return true;
+  const rows = legacyRows(v);
+  return rows.length > 0 && rows.length <= 5000;
+}
+async function migrateGlossaries() {
+  const all = (await chrome.storage.local.get(null)) || {};
+  const d = all[GLOSSARY_KEY];
+  const base = { version: 1, updatedAt: (d && d.updatedAt) || 0, entries: vtNormalize(d && d.entries) };
+  let entries = base.entries.slice();
+  const legacy = [];
+  for (const k of Object.keys(all)) {
+    if (k === GLOSSARY_KEY || k.indexOf("vt:glossary.sync") === 0 || k.indexOf("vt:site:") === 0) continue;
+    if (!looksLikeGlossary(all[k], k)) continue;
+    const rows = legacyRows(all[k]);
+    if (!rows.length) continue;
+    entries = entries.concat(rows);
+    legacy.push(k);
+  }
+  const merged = vtNormalize(entries);
+  const changed = !!legacy.length || merged.length !== base.entries.length;
+  if (changed) {
+    if (legacy.length) await chrome.storage.local.remove(legacy);
+    await chrome.storage.local.set({
+      [GLOSSARY_KEY]: { version: 1, updatedAt: Date.now(), entries: merged },
+    });
+    broadcast({ type: "VT_GLOSSARY_CHANGED" });
+  }
+  return {
+    ok: true,
+    migrated: legacy.length,
+    removed: legacy,
+    before: base.entries.length,
+    after: merged.length,
+    changed,
+  };
+}
+
 function localGlossary() {
   return new Promise((resolve) => {
     chrome.storage.local.get([GLOSSARY_KEY], (res) => {
       const d = res[GLOSSARY_KEY];
-      resolve(
-        d && Array.isArray(d.entries) ? d : { version: 1, updatedAt: 0, entries: [] }
-      );
+      resolve({
+        version: 1,
+        updatedAt: (d && d.updatedAt) || 0,
+        entries: vtNormalize(d && d.entries),
+      });
     });
   });
 }
@@ -394,13 +502,13 @@ function syncGlossary() {
         }
       }
 
-      // 2) 合并：同一段原文取 updatedAt 更新的那条
+      // 2) 合并：同一段原文去重，译文冲突按来源优先级裁决（人工不会被机器覆盖）
       const map = new Map();
       const put = (e) => {
         if (!e || !normKey(e.zh)) return;
         const k = normKey(e.zh);
         const cur = map.get(k);
-        if (!cur || (e.updatedAt || 0) >= (cur.updatedAt || 0)) map.set(k, e);
+        map.set(k, cur ? vtPrefer(cur, e) : e);
       };
       remote.forEach(put);
       local.entries.forEach(put);
@@ -672,22 +780,24 @@ async function glossaryImport(opts = {}) {
       added++;
       continue;
     }
-    const curHas = !!(cur.mn || "").trim();
-    const inHas = !!(it.mn || "").trim();
-    // 有译文优先；两边都有且不同时取 updatedAt 更新的那条；空译文绝不覆盖已有译文
-    const take =
-      (inHas && !curHas) ||
-      (inHas && curHas && cur.mn.trim() !== it.mn && (it.updatedAt || 0) > (cur.updatedAt || 0));
-    if (take) {
-      cur.mn = it.mn;
-      cur.source = "import";
-      cur.updatedAt = Math.max(cur.updatedAt || 0, it.updatedAt || Date.now());
-      updated++;
-    } else skipped++;
+    // 统一裁决：有译文优先；人工录入不会被导入/机器译文覆盖；同优先级取新
+    const before = { mn: cur.mn, source: cur.source, updatedAt: cur.updatedAt };
+    Object.assign(
+      cur,
+      vtPrefer(cur, {
+        zh: cur.zh,
+        mn: it.mn,
+        source: "import",
+        updatedAt: it.updatedAt || Date.now(),
+      })
+    );
+    if (String(cur.mn || "").trim() !== String(before.mn || "").trim()) updated++;
+    else if (cur.source !== before.source) updated++;
+    else skipped++;
   }
 
   await chrome.storage.local.set({
-    [GLOSSARY_KEY]: { version: 1, updatedAt: Date.now(), entries },
+    [GLOSSARY_KEY]: { version: 1, updatedAt: Date.now(), entries: vtNormalize(entries) },
   });
   broadcast({ type: "VT_GLOSSARY_CHANGED" });
   return {
@@ -766,6 +876,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === "VT_MIGRATE_GLOSSARY") {
+    migrateGlossaries().then(sendResponse);
+    return true;
+  }
+
   if (msg.type === "NMG_OPEN_LOGIN") {
     apiConfig().then((cfg) => openLogin(cfg.endpoint));
   }
@@ -787,3 +902,6 @@ chrome.commands.onCommand.addListener(async (command) => {
     chrome.tabs.sendMessage(tab.id, { type: "VT_DICT" }).catch(() => {});
   }
 });
+
+/* 启动时把历史词库并进统一词库，并做一次去重/冲突裁决 */
+migrateGlossaries().catch(() => {});

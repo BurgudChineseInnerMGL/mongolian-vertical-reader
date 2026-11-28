@@ -34,6 +34,7 @@ const els = {
   apiSave: $("apiSave"),
   apiDisconnect: $("apiDisconnect"),
   qImport: $("qImport"),
+  qTidy: $("qTidy"),
   qExport: $("qExport"),
   qExportCsv: $("qExportCsv"),
   qCopyJson: $("qCopyJson"),
@@ -272,6 +273,16 @@ async function popupExport(format, copyOnly) {
   saveAsFile(res.text, res.filename, res.mime);
   els.dictFileMsg.textContent = "已导出 " + res.count + " 条 → " + res.filename;
 }
+
+// 手动整理：把历史词库并进来，按统一规则去重、裁决译文冲突
+els.qTidy.addEventListener("click", async () => {
+  els.dictFileMsg.textContent = "正在整理词库…";
+  const res = await bg({ type: "VT_MIGRATE_GLOSSARY" });
+  els.dictFileMsg.textContent = res.ok
+    ? "整理完成：合并旧词库 " + res.migrated + " 个 · 词条 " + res.before + " → " + res.after
+    : "整理失败：" + (res.msg || "未知错误");
+  renderDictStat();
+});
 
 els.qExport.addEventListener("click", () => popupExport("json"));
 els.qExportCsv.addEventListener("click", () => popupExport("csv"));

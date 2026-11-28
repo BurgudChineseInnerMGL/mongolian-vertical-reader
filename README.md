@@ -1,7 +1,7 @@
 # 竖排阅读 · Mongolian Vertical Reader
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)](https://developer.chrome.com/docs/extensions/develop/migrate/whats-new)
-[![Version](https://img.shields.io/badge/version-4.8.0-green.svg)](extension/manifest.json)
+[![Version](https://img.shields.io/badge/version-4.9.0-green.svg)](extension/manifest.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 
 一个 Chrome / Edge 扩展：把网页文字**真正竖起来**，并支持把竖排的汉字**直接替换成传统蒙古文**。
@@ -30,6 +30,10 @@
 
 ![蒙古文词列](docs/screenshots/12-mn-word-columns.png)
 
+**统一词库 · 翻译前查词库、译后自动回写**：
+
+![统一词库流程](docs/screenshots/14-glossary-unified.png)
+
 **蒙古文横向显示**（新增开关，默认关；看完上面竖排版再开开关对比）：
 
 ![蒙古文横向显示](docs/screenshots/13-mn-horizontal.png)
@@ -54,9 +58,9 @@
 - **保留原布局**（默认开）：B 站首页 / 播放页、百度首页 / 搜索结果页这类卡片/列表/播放器外壳页，原网页元素保持横排、封面 / 懒加载元素照常加载；蒙古文词列只占文字位置并适度撑高，不锁死宽高、不 `overflow:hidden` 裁字。播放器、弹幕、控制条保持原样，固定导航与搜索框提示、`<em>` 高亮词也会一起换成蒙古文。长文章仍整段竖排。关掉开关可恢复自由竖排
 - **词列高度三档**：popup 可调「紧凑 / 标准 / 宽松」，控制竖排词列的字号与高度，长词多时也可整体放大保证可读性
 - **蒙古文横向显示**（新增开关，默认关）：打开后所有蒙古文显示点（页面替换 / 阅读浮层 / 词库预览 / 划词结果 / 文字列表译文）改为横向，字号恢复正常大小；中文竖排与网页布局不受影响，关掉立刻回到竖排
-- **翻译链路**：先查全局词库 → 命中零请求；未命中才调 API → 译文自动 `machine` 入库
+- **翻译链路**：所有方式（页面替换 / 划词 / 阅读浮层 / 一键翻译）统一先查词库 → 命中直接复用、零请求；未命中才调 API → 译文自动回写词库
 - **一键接入 API**：自动读取浏览器里已登录的凭证、实测接口、保存；登录 Cookie 一写入就自动接入
-- **全局唯一词库**：页面提取、划词、整篇、翻译、导入全部汇入一张表，跨站点复用
+- **全局唯一词库**：页面提取、划词、整篇、翻译、导入全部汇入一张表，跨站点复用；启动时自动合并历史词库键、按归一化原文去重，译文冲突按「人工 > 导入 > 机器 > 提取」裁决，人工译文不会被机器译文覆盖；popup 的「整理词库」可随时重新合并
 - **词库文件**：导出 JSON / CSV / TXT（带 UTF-8 BOM、支持筛选导出）；导入支持合并 / 覆盖、拖拽、确认预览
 - **蒙古文显示**：行内小预览、大预览卡、整库竖排、文字列表译文列
 - **动态刷新**：`MutationObserver` 监听新节点与文本改写，无限滚动 / 框架重渲染后自动补排
@@ -68,7 +72,7 @@
 
 ### 方式一：加载已打包的 zip
 
-到 [Releases](../../releases) 下载 `vertical-text-4.8.0.zip`，解压后按下面步骤加载。
+到 [Releases](../../releases) 下载 `vertical-text-4.9.0.zip`，解压后按下面步骤加载。
 
 ### 方式二：从源码加载
 

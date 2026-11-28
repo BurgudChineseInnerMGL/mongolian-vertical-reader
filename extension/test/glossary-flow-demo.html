@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>词库流程验证页</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f6f8fb; font: 16px/1.6 system-ui, sans-serif; }
+    h1 { font-size: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; }
+    .term { font-size: 18px; margin: 0 0 6px; }
+    .desc { color: #667; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>统一词库 · 翻译流程验证</h1>
+  <div class="grid">
+    <div class="card"><h3 class="term">冬季森林里的那一刻</h3><div class="desc">已在统一词库中，应直接复用</div></div>
+    <div class="card"><h3 class="term">我终于把它修好了</h3><div class="desc">重复词条 + 译文冲突，应保留人工译文</div></div>
+    <div class="card"><h3 class="term">今天也要好好吃饭</h3><div class="desc">词库没有，应调接口并自动回写</div></div>
+    <div class="card"><h3 class="term">旧版词条</h3><div class="desc">来自历史词库键，应已并入统一词库</div></div>
+  </div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "name": "mongolian-vertical-reader",
-  "version": "4.8.0",
+  "version": "4.9.0",
   "private": true,
   "description": "Chrome/Edge extension: vertical web text and Mongolian rendering",
   "scripts": {
@@ -9,6 +9,7 @@
     "verify:bili-video": "node tools/verify/verify-bili-video.js",
     "verify:mn-words": "node tools/verify/verify-mn-word-columns.js",
     "verify:mn-horizontal": "node tools/verify/verify-mn-horizontal.js",
+    "verify:glossary": "node tools/verify/verify-glossary-unified.js",
     "verify:compact": "node tools/verify/verify-compact-layout.js",
     "verify:baidu": "node tools/verify/verify-baidu-compact.js",
     "shot:popup": "node tools/verify/shot-popup.js"

@@ -46,7 +46,33 @@
   /* 页面蒙古文替换：原件缓存 + 词库译文缓存 + 代次（防止异步回来时开关已关） */
   let mnBackups = []; // [{el, nodes:[{node, text}]}]，关掉后原样还回去
   let placeholderBackups = []; // [{el, text}]，输入框 placeholder 也是页面文字
-  let mnCache = new Map(); // 归一化原文 -> 蒙古文
+  // 统一词库的只读索引：归一化原文 -> 蒙古文。一次加载全程复用，词库变动时整体失效。
+  let mnIndex = null;
+  let mnIndexPromise = null;
+  function mnIndexFrom(data) {
+    const map = new Map();
+    for (const e of (data && data.entries) || []) {
+      const zh = String(e.zh || "").trim();
+      const mn = String(e.mn || "").trim();
+      if (zh && mn) map.set(normTerm(zh), mn);
+    }
+    return map;
+  }
+  function ensureMnIndex() {
+    if (mnIndex) return Promise.resolve(mnIndex);
+    if (mnIndexPromise) return mnIndexPromise;
+    mnIndexPromise = new Promise((resolve) => {
+      loadGlossary((data) => {
+        mnIndex = mnIndexFrom(data);
+        resolve(mnIndex);
+      });
+    });
+    return mnIndexPromise;
+  }
+  function invalidateMnIndex() {
+    mnIndex = null;
+    mnIndexPromise = null;
+  }
   let mnGen = 0; // 每次重新 paint / 替换都 +1，旧任务自动作废
   let mnBusy = false;
   let mnRetry = false; // busy 期间又有新文字块进来，结束后补一次
@@ -604,12 +630,88 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
 
+  // 历史遗留词库键：早期版本曾按「局部/全局/蒙古文」分开存，现在一律并入 vt:glossary。
+  // 除了白名单，也按数据形状识别任意 vt:* 的词库对象，避免漏掉没登记的旧键。
+  const LEGACY_GLOSSARY_KEYS = [
+    "vt:dict", "vt:dictionary", "vt:terms", "vt:words",
+    "vt:localGlossary", "vt:globalGlossary", "vt:mnGlossary",
+    "vt:glossary.local", "vt:glossary.global", "vt:glossary.mn",
+    "vt:dict-local", "vt:dict-global", "vt:dict-mn",
+    "vt:local-dict", "vt:global-dict", "vt:mn-dict",
+  ];
+
+  function legacyRows(v) {
+    if (!v || typeof v !== "object") return [];
+    const list = Array.isArray(v) ? v : Array.isArray(v.entries) ? v.entries : null;
+    if (list) {
+      return list
+        .filter((e) => e && typeof e === "object")
+        .map((e) => ({
+          zh: String(e.zh ?? e.text ?? e.cn ?? e.原文 ?? e.中文 ?? "").trim(),
+          mn: String(e.mn ?? e.mongolian ?? e.译文 ?? e.蒙文 ?? "").trim(),
+          source: String(e.source || e.from || "import").trim(),
+          updatedAt: Number(e.updatedAt) || Date.now(),
+        }))
+        .filter((e) => /[\u4e00-\u9fff\u1800-\u18af]/.test(e.zh));
+    }
+    // 纯映射：{ "中文": "蒙文" }；必须至少有一个中文/蒙文键，别把 API 配置当成词库
+    const keys = Object.keys(v).filter((k) => typeof v[k] === "string");
+    if (!keys.some((k) => /[\u4e00-\u9fff\u1800-\u18af]/.test(k))) return [];
+    return keys.map((k) => ({ zh: k, mn: v[k], source: "import", updatedAt: Date.now() }));
+  }
+
+  function looksLikeGlossary(v, key) {
+    if (!v || typeof v !== "object") return false;
+    if (LEGACY_GLOSSARY_KEYS.indexOf(key) >= 0) return true;
+    const rows = legacyRows(v);
+    return rows.length > 0 && rows.length <= 5000;
+  }
+
+  function glossaryData(d) {
+    const entries = d && Array.isArray(d.entries) ? vtNormalize(d.entries) : [];
+    return {
+      version: 1,
+      updatedAt: (d && d.updatedAt) || 0,
+      entries,
+    };
+  }
+
+  let glossaryMigrated = false;
+
   function loadGlossary(cb) {
-    chrome.storage.local.get([GLOSSARY_KEY], (res) => {
-      const d = res[GLOSSARY_KEY];
-      const data =
-        d && Array.isArray(d.entries) ? d : { version: 1, updatedAt: 0, entries: [] };
-      cb(data);
+    if (glossaryMigrated) {
+      chrome.storage.local.get([GLOSSARY_KEY], (res) => cb(glossaryData(res[GLOSSARY_KEY])));
+      return;
+    }
+    glossaryMigrated = true;
+    // 只在内容脚本启动时做一次全量扫描：把旧词库并进来并删掉旧键
+    chrome.storage.local.get(null, (res) => {
+      const all = res || {};
+      const base = glossaryData(all[GLOSSARY_KEY]);
+      let entries = base.entries.slice();
+      const legacy = [];
+      for (const k of Object.keys(all)) {
+        if (k === GLOSSARY_KEY || k.indexOf("vt:glossary.sync") === 0 || k.indexOf("vt:site:") === 0) continue;
+        if (!looksLikeGlossary(all[k], k)) continue;
+        const rows = legacyRows(all[k]);
+        if (!rows.length) continue;
+        entries = entries.concat(rows);
+        legacy.push(k);
+      }
+      const data = {
+        version: 1,
+        updatedAt: legacy.length || entries.length !== base.entries.length ? Date.now() : base.updatedAt,
+        entries: vtNormalize(entries),
+      };
+      const finish = () => cb(data);
+      if (!legacy.length && entries.length === base.entries.length) return finish();
+      try {
+        chrome.storage.local.remove(legacy, () => {
+          chrome.storage.local.set({ [GLOSSARY_KEY]: data }, finish);
+        });
+      } catch (e) {
+        chrome.storage.local.set({ [GLOSSARY_KEY]: data }, finish);
+      }
     });
   }
 
@@ -619,6 +721,7 @@
     if (!d) return;
     clearTimeout(dictTimer);
     const run = () => {
+      d.entries = vtNormalize(d.entries);
       d.updatedAt = Date.now();
       dictSavedAt = Date.now();
       try {
@@ -635,6 +738,55 @@
     const list = ((data || dictData) && (data || dictData).entries) || [];
     const done = list.filter((e) => (e.mn || "").trim()).length;
     return { total: list.length, done, todo: list.length - done };
+  }
+
+  /* ---------- 统一词库：去重 + 译文冲突裁决（与 background.js 同策略） ----------
+     来源优先级：人工录入 > 文件导入 > 机器翻译 > 页面提取。
+     同优先级才比更新时间；空译文永远不能覆盖已有译文。 */
+  const VT_SOURCE_RANK = { manual: 4, user: 4, import: 3, machine: 2, extract: 1 };
+  function vtRank(source) {
+    return VT_SOURCE_RANK[String(source || "").toLowerCase()] || 1;
+  }
+
+  // 返回 cur / inc 中应当保留的那条译文；cur 的 id 始终保留，避免面板行错乱
+  function vtPrefer(cur, inc) {
+    if (!cur) return inc || null;
+    if (!inc) return cur;
+    const a = String(cur.mn || "").trim();
+    const b = String(inc.mn || "").trim();
+    if (!a && !b) return cur;
+    if (!a) return { ...inc, id: cur.id || inc.id };
+    if (!b) return cur;
+    if (a === b) return cur;
+    const ra = vtRank(cur.source);
+    const rb = vtRank(inc.source);
+    const win =
+      rb > ra || (rb === ra && (inc.updatedAt || 0) > (cur.updatedAt || 0)) ? inc : cur;
+    return {
+      ...win,
+      id: cur.id || win.id,
+      updatedAt: Math.max(cur.updatedAt || 0, inc.updatedAt || 0),
+    };
+  }
+
+  // 把任意来源的条目归一成一张表：按归一化原文去重，冲突按 vtPrefer 裁决
+  function vtNormalize(entries) {
+    const out = [];
+    const byKey = new Map();
+    for (const raw of entries || []) {
+      if (!raw) continue;
+      const key = normTerm(raw.zh);
+      if (!key) continue;
+      const at = byKey.get(key);
+      if (at === undefined) {
+        // 保留原对象引用：词库面板的行里持有 entry，不能因为归一化就换成新对象
+        out.push(raw);
+        byKey.set(key, out.length - 1);
+      } else {
+        out[at] = vtPrefer(out[at], raw);
+      }
+    }
+    return out;
   }
 
   function refreshDictHead() {
@@ -794,12 +946,15 @@
       applyDictFilter();
     };
 
-    zh.addEventListener("input", () => {
+    zh.addEventListener("input", (ev) => {
       entry.zh = zh.value;
+      // 只有用户亲手改的才标成人工译文；程序回填（一键翻译）保持 machine
+      if (ev.isTrusted && (entry.mn || "").trim()) entry.source = "manual";
       sync();
     });
-    mn.addEventListener("input", () => {
+    mn.addEventListener("input", (ev) => {
       entry.mn = mn.value;
+      if (ev.isTrusted && (entry.mn || "").trim()) entry.source = "manual";
       sync();
     });
     del.addEventListener("click", () => {
@@ -980,23 +1135,49 @@
         let done = 0;
         let fail = 0;
         let authErr = null;
+        // 整库索引：同一原文若已在别处译过，直接复用，不重复请求接口
+        const byKey = new Map();
+        for (const x of d.entries) {
+          const k = normTerm(x.zh);
+          if (k && String(x.mn || "").trim() && !byKey.has(k)) byKey.set(k, x);
+        }
+        const syncRow = (e) => {
+          if (!dictEl) return;
+          const row = dictEl.querySelector('.vt-dict-row[data-id="' + e.id + '"]');
+          const mn = row && row.querySelector(".vt-dict-mn");
+          if (mn) {
+            mn.value = e.mn;
+            mn.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        };
         for (let i = 0; i < todo.length; i++) {
           const e = todo[i];
+          const text = (e.zh || "").trim();
           setBtn("译 " + (i + 1) + "/" + todo.length, true);
-          const res = await askNmg((e.zh || "").trim());
+
+          // 翻译前先查统一词库：同一原文在别处译过就直接复用，不发请求
+          const key = normTerm(text);
+          const cached = byKey.get(key);
+          if (cached && String(cached.mn || "").trim()) {
+            e.mn = cached.mn;
+            e.source = cached.source || "import";
+            e.updatedAt = Date.now();
+            byKey.set(key, e);
+            done++;
+            invalidateMnIndex();
+            syncRow(e);
+            continue;
+          }
+
+          const res = await askNmg(text);
           if (res.ok && res.text) {
             e.mn = res.text;
             e.source = "machine";
             e.updatedAt = Date.now();
+            byKey.set(key, e);
             done++;
-            if (dictEl) {
-              const row = dictEl.querySelector('.vt-dict-row[data-id="' + e.id + '"]');
-              const mn = row && row.querySelector(".vt-dict-mn");
-              if (mn) {
-                mn.value = e.mn;
-                mn.dispatchEvent(new Event("input", { bubbles: true }));
-              }
-            }
+            invalidateMnIndex();
+            syncRow(e);
           } else {
             fail++;
             if (!authErr && (res.code === "NO_TOKEN" || String(res.code) === "401")) {
@@ -1772,34 +1953,48 @@
         }
 
         if (!added) return resolve(0);
+        data.entries = vtNormalize(data.entries);
         data.updatedAt = Date.now();
         chrome.storage.local.set({ [GLOSSARY_KEY]: data }, () => resolve(added));
       });
     });
   }
 
+  // 唯一的译文写回入口。已存在词条时按来源优先级裁决，机器译文不会覆盖人工译文。
   function glossaryAdd(zh, mn, source) {
     return new Promise((resolve) => {
+      const text = String(zh || "").trim();
+      const translation = String(mn || "").trim();
+      const key = normTerm(text);
+      if (!key || !translation) return resolve(false);
       chrome.storage.local.get([GLOSSARY_KEY], (res) => {
         const data =
           res[GLOSSARY_KEY] && Array.isArray(res[GLOSSARY_KEY].entries)
             ? res[GLOSSARY_KEY]
             : { version: 1, updatedAt: 0, entries: [] };
-        const key = normTerm(zh);
-        const exist = data.entries.find((e) => normTerm(e.zh) === key);
-        if (exist) {
-          exist.mn = mn;
-          exist.source = source || "machine";
-          exist.updatedAt = Date.now();
-        } else {
-          data.entries.push({
-            id: uid(),
-            zh: zh,
-            mn: mn,
+        const idx = data.entries.findIndex((e) => normTerm(e.zh) === key);
+        if (idx >= 0) {
+          const cur = data.entries[idx];
+          const merged = vtPrefer(cur, {
+            zh: text,
+            mn: translation,
             source: source || "machine",
             updatedAt: Date.now(),
           });
+          // 原地合并，保留面板行持有的对象引用
+          Object.assign(cur, merged, { id: cur.id, zh: cur.zh || text });
+        } else {
+          if (data.entries.length >= GLOSSARY_MAX) return resolve(false);
+          data.entries.push({
+            id: uid(),
+            zh: text,
+            mn: translation,
+            source: source || "machine",
+            from: location.hostname || location.protocol,
+            updatedAt: Date.now(),
+          });
         }
+        data.entries = vtNormalize(data.entries);
         data.updatedAt = Date.now();
         chrome.storage.local.set({ [GLOSSARY_KEY]: data }, () => resolve(true));
       });
@@ -2518,16 +2713,21 @@
     placeholderBackups = [];
   }
 
+  // 统一翻译入口：所有页面文字都先查词库，命中直接复用；没命中才调接口并回写词库。
   async function mnLookup(text, gen) {
     const key = normTerm(text);
     if (!key) return "";
-    if (mnCache.has(key)) return mnCache.get(key);
+    const index = await ensureMnIndex();
+    if (gen !== mnGen || !state.showMn) return "";
+    const cached = index.get(key);
+    if (cached) return cached;
     const res = await askNmg(text);
     if (gen !== mnGen || !state.showMn) return ""; // 用户中途关掉了
     if (!res.ok) return "";
     const mn = String(res.text || "").trim();
     if (!mn) return "";
-    mnCache.set(key, mn);
+    // 先写入内存索引，后续同一批文字不再重复请求接口；再异步落盘
+    index.set(key, mn);
     glossaryAdd(text, mn, "machine").catch(() => {});
     return mn;
   }
@@ -2620,15 +2820,8 @@
       return;
     }
     const gen = ++mnGen;
-    const data = await glossaryNow();
+    await ensureMnIndex();
     if (gen !== mnGen || !state.showMn) return;
-
-    mnCache = new Map();
-    for (const e of data.entries || []) {
-      const zh = (e.zh || "").trim();
-      const mn = (e.mn || "").trim();
-      if (zh && mn) mnCache.set(normTerm(zh), mn);
-    }
 
     // placeholder 是属性，不会走文本节点替换，这里单独处理
     await replacePlaceholdersWithMn(gen);
@@ -2975,6 +3168,7 @@
     } else if (msg.type === "VT_API_CONNECTED") {
       setApiBtn(msg.api || { connected: false });
     } else if (msg.type === "VT_GLOSSARY_CHANGED") {
+      invalidateMnIndex();
       if (dictEl) reloadDict();
       // 导入词库后，页面上还没译出的文字立刻用上新译文
       if (state.showMn) setTimeout(() => replaceInlineWithMn(), 80);
@@ -3001,6 +3195,7 @@
       if (area === "local" && changes[PREFS_KEY]) {
         prefs = { ...prefs, ...(changes[PREFS_KEY].newValue || {}) };
       }
+      if (area === "local" && changes[GLOSSARY_KEY]) invalidateMnIndex();
     });
   } catch (e) {}
 
